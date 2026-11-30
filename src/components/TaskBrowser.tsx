@@ -127,8 +127,10 @@ export function TaskBrowser({
       </div>
       <ErrorBanner message={error} />
       {loading ? <Spinner label="Loading tasks" /> : null}
-      {!loading && tasks.length === 0 ? <EmptyState title="Nothing here yet" body="Try another filter, or add a new task." /> : null}
-      {audience === "child" ? (
+      {!loading && tasks.length === 0 ? (
+        <EmptyState title="No data available" body="Nothing matches these filters yet. Try another filter, or add a task." />
+      ) : null}
+      {!loading && tasks.length > 0 && audience === "child" ? (
         <div className="grid gap-4">
           {tasks.map((task) => (
             <TaskCard
@@ -140,7 +142,7 @@ export function TaskBrowser({
             />
           ))}
         </div>
-      ) : (
+      ) : !loading && tasks.length > 0 ? (
         <>
         <div className="grid gap-3 md:hidden">
           {tasks.map((task) => (
@@ -230,7 +232,7 @@ export function TaskBrowser({
           </table>
         </div>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

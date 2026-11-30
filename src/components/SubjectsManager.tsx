@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
 import type { Subject } from "@/lib/types";
-import { Badge, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
+import { Badge, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
 
 export function SubjectsManager() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -87,6 +87,10 @@ export function SubjectsManager() {
         </button>
       </form>
       {loading ? <Spinner label="Loading subjects" /> : null}
+      {!loading && subjects.length === 0 ? (
+        <EmptyState title="No data available" body="Add a subject when you are ready to assign work." />
+      ) : null}
+      {subjects.length > 0 ? (
       <ul className="space-y-3">
         {subjects.map((subject) => {
           const count = subject.taskCount ?? 0;
@@ -115,6 +119,7 @@ export function SubjectsManager() {
           );
         })}
       </ul>
+      ) : null}
     </div>
   );
 }
