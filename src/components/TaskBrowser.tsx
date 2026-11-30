@@ -1,0 +1,236 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { api, ApiClientError } from "@/lib/client";
+import { formatDateTime, formatLongDate } from "@/lib/dates";
+import type { Subject, Task } from "@/lib/types";
+import { Buddy, Starry } from "./Characters";
+import { TaskCard } from "./TaskCard";
+import { Badge, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
+
+export function TaskBrowser({
+  audience,
+  title,
+  intro,
+  importantOnly = false,
+}: {
+  audience: "mother" | "child";
+  title: string;
+  intro: string;
+  importantOnly?: boolean;
+}) {
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [canReopen, setCanReopen] = useState(false);
+  const [q, setQ] = useState("");
+  const [date, setDate] = useState("");
+  const [subjectId, setSubjectId] = useState("");
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("");
+  const [important, setImportant] = useState(importantOnly ? "true" : "");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    api<{ subjects: Subject[] }>("/api/subjects")
+      .then((data) => setSubjects(data.subjects))
+      .catch(() => setSubjects([]));
+    if (audience === "child") {
+      api<{ childCanReopenTasks: boolean }>("/api/settings")
+        .then((data) => setCanReopen(data.childCanReopenTasks))
+        .catch(() => setCanReopen(false));
+    }
+  }, [audience]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
+    if (date) params.set("date", date);
+    if (subjectId) params.set("subjectId", subjectId);
+    if (type) params.set("type", type);
+    if (status) params.set("status", status);
+    if (important) params.set("important", important);
+    const handle = window.setTimeout(() => {
+      setLoading(true);
+      api<{ tasks: Task[] }>(`/api/tasks?${params.toString()}`)
+        .then((data) => {
+          setTasks(data.tasks);
+          setError("");
+        })
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load tasks"))
+        .finally(() => setLoading(false));
+    }, 200);
+    return () => window.clearTimeout(handle);
+  }, [q, date, subjectId, type, status, important]);
+
+  async function removeTask(id: string) {
+    setDeleting(true);
+    setError("");
+    try {
+      await api(`/api/tasks/${id}`, { method: "DELETE" });
+      setTasks((current) => current.filter((task) => task.id !== id));
+      setPendingDelete(null);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not delete this task");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-3 text-3xl font-extrabold text-slate-900">
+            {audience === "child" ? (importantOnly ? <Starry className="h-12 w-12 sm:h-14 sm:w-14" /> : <Buddy className="h-14 w-12 sm:h-16 sm:w-14" />) : null}
+            {title}
+          </h1>
+          <p className="mt-1 text-slate-500">{intro}</p>
+        </div>
+        {audience === "mother" && !importantOnly ? (
+          <Link href="/mother/tasks/new" className="rounded-full bg-[#7eb6ea] px-4 py-3 font-extrabold text-white">
+            New task
+          </Link>
+        ) : null}
+      </div>
+      <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3">
+        <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
+        <input className={inputClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+        <select className={inputClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
+          <option value="">All subjects</option>
+          {subjects.map((subject) => (
+            <option key={subject.id} value={subject.id}>
+              {subject.name}
+            </option>
+          ))}
+        </select>
+        <select className={inputClass} value={type} onChange={(event) => setType(event.target.value)}>
+          <option value="">Homework and classwork</option>
+          <option value="HOMEWORK">Homework</option>
+          <option value="CLASSWORK">Classwork</option>
+        </select>
+        <select className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="">Any status</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+        </select>
+        {importantOnly ? null : (
+          <select className={inputClass} value={important} onChange={(event) => setImportant(event.target.value)}>
+            <option value="">Any importance</option>
+            <option value="true">Important for exams</option>
+            <option value="false">Not marked important</option>
+          </select>
+        )}
+      </div>
+      <ErrorBanner message={error} />
+      {loading ? <Spinner label="Loading tasks" /> : null}
+      {!loading && tasks.length === 0 ? <EmptyState title="Nothing here yet" body="Try another filter, or add a new task." /> : null}
+      {audience === "child" ? (
+        <div className="grid gap-4">
+          {tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              audience="child"
+              canReopen={canReopen}
+              onChange={(next) => setTasks((current) => current.map((item) => (item.id === next.id ? next : item)))}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+        <div className="grid gap-3 md:hidden">
+          {tasks.map((task) => (
+            <article key={task.id} className="rounded-3xl bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <Link href={`/mother/tasks/${task.id}`} className="min-w-0 font-extrabold text-[#3c4454]">
+                  {task.isImportant ? "★ " : ""}
+                  {task.title}
+                </Link>
+                <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : "bg-[#ffe4d4] text-[#b86a45]"}>
+                  {task.completion.isCompleted ? "Done" : "To do"}
+                </Badge>
+              </div>
+              <p className="mt-2 text-sm font-bold text-slate-500">
+                {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
+              </p>
+              <div className="mt-3">
+                <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
+              </div>
+              <div className="mt-3">
+                {pendingDelete === task.id ? (
+                  <span className="flex flex-wrap gap-2">
+                    <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-rose-600 px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
+                      Yes, delete
+                    </button>
+                    <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#f6f1e8] px-3 py-1.5 font-bold">
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#fff1f2] px-3 py-1.5 font-extrabold text-rose-600">
+                    Delete
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm md:block">
+          <table className="min-w-[860px] w-full text-left text-sm">
+            <thead className="border-b border-slate-100 text-slate-500">
+              <tr>
+                <th className="px-4 py-3 font-bold">Task</th>
+                <th className="px-4 py-3 font-bold">Type</th>
+                <th className="px-4 py-3 font-bold">Subject</th>
+                <th className="px-4 py-3 font-bold">Date</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold">Completed</th>
+                <th className="px-4 py-3 font-bold">Delete</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map((task) => (
+                <tr key={task.id} className="border-b border-slate-50">
+                  <td className="px-4 py-3">
+                    <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8]">
+                      {task.title}
+                    </Link>
+                    {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
+                  </td>
+                  <td className="px-4 py-3">{task.type === "HOMEWORK" ? "Homework" : "Classwork"}</td>
+                  <td className="px-4 py-3">
+                    <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
+                  </td>
+                  <td className="px-4 py-3">{formatLongDate(task.assignedDate)}</td>
+                  <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : "Pending"}</td>
+                  <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
+                  <td className="px-4 py-3">
+                    {pendingDelete === task.id ? (
+                      <span className="flex flex-wrap gap-2">
+                        <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-rose-600 px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
+                          Yes, delete
+                        </button>
+                        <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#f6f1e8] px-3 py-1.5 font-bold">
+                          Cancel
+                        </button>
+                      </span>
+                    ) : (
+                      <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#fff1f2] px-3 py-1.5 font-extrabold text-rose-600">
+                        Delete
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        </>
+      )}
+    </div>
+  );
+}

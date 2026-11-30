@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { CheckCircle2, Clock3, Star } from "lucide-react";
+import { api, ApiClientError } from "@/lib/client";
+import { formatDateTime, formatLongDate } from "@/lib/dates";
+import type { Task } from "@/lib/types";
+import { ImageGallery, PdfList } from "./ImageGallery";
+import { SubjectMascot } from "./Characters";
+import { Badge, ErrorBanner, subjectTone } from "./ui";
+
+export function TaskCard({
+  task,
+  audience,
+  canReopen,
+  onChange,
+}: {
+  task: Task;
+  audience: "mother" | "child";
+  canReopen?: boolean;
+  onChange?: (task: Task) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const images = task.attachments.filter((item) => item.kind === "IMAGE");
+  const pdfs = task.attachments.filter((item) => item.kind === "PDF");
+  const href = audience === "mother" ? `/mother/tasks/${task.id}` : `/child/tasks/${task.id}`;
+
+  async function update(action: "complete" | "reopen") {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await api<{ task: Task }>(`/api/tasks/${task.id}/complete`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      onChange?.(data.task);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not update this task");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="rounded-[2rem] bg-white p-5 shadow-[0_10px_30px_rgba(120,100,70,0.06)]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
+            <Badge className={task.type === "HOMEWORK" ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#d5f5ea] text-[#1f7a68]"}>
+              {task.type === "HOMEWORK" ? "Homework" : "Classwork"}
+            </Badge>
+            {task.isImportant ? (
+              <Badge className="bg-[#fff1c2] text-[#8a6a12]">
+                <Star className="h-3.5 w-3.5 fill-[#f6c94a] text-[#f6c94a]" /> Star
+              </Badge>
+            ) : null}
+          </div>
+          <h3 className="flex items-start gap-2 text-xl font-extrabold text-slate-900">
+            {audience === "child" ? <SubjectMascot name={task.subject.name} className="h-12 w-12 shrink-0" /> : null}
+            <Link href={href} className="min-w-0 hover:text-sky-700">
+              {task.title}
+            </Link>
+          </h3>
+          <p className="text-sm font-semibold text-slate-500">{formatLongDate(task.assignedDate)}</p>
+        </div>
+        {task.completion.isCompleted ? (
+          <Badge className="bg-[#d5f5ea] text-[#1f7a68]">
+            <CheckCircle2 className="h-4 w-4" /> {audience === "child" ? "Done" : "Completed"}
+          </Badge>
+        ) : (
+          <Badge className="bg-[#ffe4d4] text-[#b86a45]">
+            <Clock3 className="h-4 w-4" /> {audience === "child" ? "To do" : "Pending"}
+          </Badge>
+        )}
+      </div>
+      {task.description ? (
+        <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-50 px-4 py-3 text-slate-700">{task.description}</p>
+      ) : null}
+      <div className="mt-4 space-y-4">
+        <ImageGallery images={images} />
+        <PdfList files={pdfs} />
+      </div>
+      {audience === "mother" && task.completion.completedAt ? (
+        <p className="mt-4 text-sm font-semibold text-emerald-700">
+          Finished {formatDateTime(task.completion.completedAt)}
+          {task.completion.childName ? ` by ${task.completion.childName}` : ""}
+        </p>
+      ) : null}
+      <ErrorBanner message={error} />
+      {audience === "child" ? (
+        <div className="mt-4">
+          {!task.completion.isCompleted ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => update("complete")}
+              className="w-full rounded-full bg-[#ffe08a] px-4 py-4 text-xl font-extrabold text-[#5c4a12] disabled:opacity-60"
+            >
+              {busy ? "Saving..." : "All done!"}
+            </button>
+          ) : canReopen ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => update("reopen")}
+              className="rounded-2xl border border-slate-200 px-4 py-3 font-bold text-slate-700"
+            >
+              {busy ? "Saving..." : "Reopen task"}
+            </button>
+          ) : (
+            <p className="text-lg font-extrabold text-[#1f7a68]">Yay! All done.</p>
+          )}
+        </div>
+      ) : null}
+    </article>
+  );
+}

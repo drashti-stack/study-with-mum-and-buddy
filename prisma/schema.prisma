@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  MOTHER
+  CHILD
+}
+
+enum TaskType {
+  HOMEWORK
+  CLASSWORK
+}
+
+enum AttachmentKind {
+  IMAGE
+  PDF
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password")
+  role         Role
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tasksCreated  Task[]           @relation("TaskCreator")
+  completions   TaskCompletion[]
+  notifications Notification[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model AppSetting {
+  id                  String   @id
+  childCanReopenTasks Boolean  @default(false) @map("child_can_reopen_tasks")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tasks     Task[]
+
+  @@map("subjects")
+}
+
+model Task {
+  id           String   @id @default(cuid())
+  title        String
+  description  String   @default("")
+  type         TaskType
+  subjectId    String   @map("subject_id")
+  assignedDate DateTime @map("assigned_date") @db.Date
+  isImportant  Boolean  @default(false) @map("is_important")
+  createdById  String   @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  subject       Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  createdBy     User             @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  attachments   Attachment[]
+  completions   TaskCompletion[]
+  notifications Notification[]
+
+  @@index([assignedDate])
+  @@index([type])
+  @@index([subjectId])
+  @@index([isImportant])
+  @@index([createdById])
+  @@map("tasks")
+}
+
+model Attachment {
+  id        String         @id @default(cuid())
+  taskId    String         @map("task_id")
+  filePath  String         @map("file_path")
+  fileName  String         @map("file_name")
+  fileType  String         @map("file_type")
+  kind      AttachmentKind
+  sizeBytes Int            @map("size_bytes")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("task_attachments")
+}
+
+model TaskCompletion {
+  id          String    @id @default(cuid())
+  taskId      String    @map("task_id")
+  childId     String    @map("child_id")
+  isCompleted Boolean   @default(true) @map("is_completed")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  child User @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, childId])
+  @@index([childId])
+  @@index([isCompleted])
+  @@map("task_completions")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  type      String
+  title     String
+  body      String
+  taskId    String?   @map("task_id")
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+  @@map("notifications")
+}

@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Study with Mum and Buddy
 
-## Getting Started
+A parent and child app for daily homework, classwork, notes, pictures, PDFs, and exam preparation.
 
-First, run the development server:
+## Stack
+
+- Next.js (App Router) and React
+- PostgreSQL with Prisma
+- Tailwind CSS
+- Signed httpOnly session cookies and role checks on every API route
+
+## Run it locally
+
+1. Start Postgres:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Copy the environment file and set `AUTH_SECRET`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use the same database URL for `DATABASE_URL` and `DIRECT_URL` on this machine. Leave `BLOB_READ_WRITE_TOKEN` unset so pictures and PDFs stay in `storage/uploads`.
 
-## Learn More
+3. Create the tables and sample family:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npx prisma migrate dev
+npx prisma db seed
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Who | Email | Password |
+| --- | --- | --- |
+| Mum | mother@learninghub.local | Mother123! |
+| Kiddo | child@learninghub.local | Child123! |
+
+Dates use Asia/Kolkata unless `NEXT_PUBLIC_APP_TIMEZONE` is set. Uploaded files are served only to a signed-in parent or child.
+
+Re-running the seed replaces the sample tasks and both accounts.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Create a Postgres database (Neon or Vercel Postgres).
+2. Put the pooled connection string in `DATABASE_URL`. For Prisma with a pooler, append `?sslmode=require&pgbouncer=true&connection_limit=1` if those parameters are not already there.
+3. Put the direct, non-pooled connection string in `DIRECT_URL`. Migrations use this URL.
+4. Set `AUTH_SECRET` to a long random string.
+5. Set `NEXT_PUBLIC_APP_TIMEZONE` to `Asia/Kolkata`, or another IANA timezone.
+6. Create a Vercel Blob store and set `BLOB_READ_WRITE_TOKEN`. Pictures and PDFs are private and are still opened only through the signed-in file route. Without this token, uploads cannot be kept on Vercel.
+7. Import the project. The build runs `prisma generate`, `prisma migrate deploy`, and `next build`.
+8. Seed the family once from your computer, with the production URLs in the environment:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx prisma db seed
+```
+
+Change the passwords in `prisma/seed.ts` before that seed if the site will be on the public internet. The sign-in page hides the sample passwords in production. Do not run the seed again later: it replaces the accounts and tasks.
+# study-with-mum-and-buddy

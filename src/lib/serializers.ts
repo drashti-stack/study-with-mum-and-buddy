@@ -1,0 +1,67 @@
+import "server-only";
+import type { Attachment, Prisma, TaskCompletion } from "@prisma/client";
+import { formatDateOnly } from "./dates";
+import type { Task } from "./types";
+
+const taskInclude = {
+  subject: true,
+  createdBy: { select: { id: true, name: true } },
+  attachments: { orderBy: { createdAt: "asc" as const } },
+  completions: { include: { child: { select: { id: true, name: true } } } },
+} satisfies Prisma.TaskInclude;
+
+export type TaskRecord = Prisma.TaskGetPayload<{ include: typeof taskInclude }>;
+
+export { taskInclude };
+
+export function serializeAttachment(attachment: Attachment) {
+  return {
+    id: attachment.id,
+    fileName: attachment.fileName,
+    fileType: attachment.fileType,
+    kind: attachment.kind,
+    sizeBytes: attachment.sizeBytes,
+    url: `/api/files/${attachment.id}`,
+  };
+}
+
+export function pickCompletion(completions: TaskRecord["completions"], childId: string | null) {
+  const match = childId
+    ? completions.find((item) => item.childId === childId)
+    : completions.find((item) => item.isCompleted) ?? completions[0];
+  if (!match || !match.isCompleted) {
+    return {
+      isCompleted: false,
+      completedAt: null,
+      childId: match?.childId ?? null,
+      childName: match?.child.name ?? null,
+    };
+  }
+  return {
+    isCompleted: true,
+    completedAt: match.completedAt?.toISOString() ?? null,
+    childId: match.childId,
+    childName: match.child.name,
+  };
+}
+
+export function serializeTask(task: TaskRecord, childId: string | null): Task {
+  return {
+    id: task.id,
+    title: task.title,
+    description: task.description,
+    type: task.type,
+    subject: { id: task.subject.id, name: task.subject.name },
+    assignedDate: formatDateOnly(task.assignedDate),
+    isImportant: task.isImportant,
+    createdAt: task.createdAt.toISOString(),
+    updatedAt: task.updatedAt.toISOString(),
+    createdBy: task.createdBy,
+    attachments: task.attachments.map(serializeAttachment),
+    completion: pickCompletion(task.completions, childId),
+  };
+}
+
+export function isTaskCompleted(completions: Pick<TaskCompletion, "childId" | "isCompleted">[], childId: string) {
+  return completions.some((item) => item.childId === childId && item.isCompleted);
+}
