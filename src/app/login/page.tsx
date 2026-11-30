@@ -69,7 +69,7 @@ export default function LoginPage() {
           <Field label="Password">
             <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </Field>
-          <button type="submit" disabled={busy} className="w-full rounded-full bg-[#7eb6ea] py-3 font-extrabold text-white disabled:opacity-60">
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-[#243044] py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60">
             {busy ? "Signing in..." : "Sign in"}
           </button>
           {showDemo ? (

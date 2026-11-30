@@ -76,3 +76,9 @@ export function Field({
 
 export const inputClass =
   "w-full max-w-full rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-base text-[#3c4454] outline-none ring-[#d7ebff] focus:border-[#8ebff0] focus:ring-4";
+
+export const selectClass =
+  "w-full max-w-full appearance-none rounded-2xl border border-[#d7cbb8] bg-[#fffdf8] bg-[length:1.15rem] bg-[position:right_1rem_center] bg-no-repeat px-4 py-3 pr-12 text-base font-bold text-[#243044] shadow-sm outline-none ring-[#e7e1d8] focus:border-[#243044] focus:ring-4 bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2020%2020%27%20fill=%27none%27%20stroke=%27%23243044%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%207.5%2010%2012.5%2015%207.5%27/%3E%3C/svg%3E')]";
+
+export const buttonClass =
+  "inline-flex items-center justify-center rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";

@@ -97,7 +97,7 @@ export function TaskCard({
               type="button"
               disabled={busy}
               onClick={() => update("complete")}
-              className="w-full rounded-full bg-[#ffe08a] px-4 py-4 text-xl font-extrabold text-[#5c4a12] disabled:opacity-60"
+              className="w-full rounded-full bg-[#243044] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60"
             >
               {busy ? "Saving..." : "All done!"}
             </button>
@@ -106,7 +106,7 @@ export function TaskCard({
               type="button"
               disabled={busy}
               onClick={() => update("reopen")}
-              className="rounded-2xl border border-slate-200 px-4 py-3 font-bold text-slate-700"
+              className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm disabled:opacity-60"
             >
               {busy ? "Saving..." : "Reopen task"}
             </button>

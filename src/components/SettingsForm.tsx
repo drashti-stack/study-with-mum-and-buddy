@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
-import { ErrorBanner } from "./ui";
+import { buttonClass, ErrorBanner } from "./ui";
 
 export function SettingsForm() {
   const [allowed, setAllowed] = useState(false);
@@ -44,7 +44,7 @@ export function SettingsForm() {
         </span>
       </label>
       {message ? <p className="font-bold text-emerald-700">{message}</p> : null}
-      <Link href="/mother/subjects" className="block rounded-3xl bg-white p-5 font-extrabold text-[#2f6fa8] shadow-sm">
+      <Link href="/mother/subjects" className={`${buttonClass} w-fit`}>
         Add or remove subjects
       </Link>
     </div>

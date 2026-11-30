@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { eachDate, formatDateOnly, monthBounds, parseDateOnly, percent, todayISO, weekRange } from "./dates";
+import { addDays, eachDate, formatDateOnly, monthBounds, parseDateOnly, percent, todayISO, weekRange } from "./dates";
 import { ApiError } from "./errors";
 import { LIMITS, claimBlobUpload, readUpload, removeStored, removeTaskFolder, saveTaskFile } from "./files";
 import { isTaskCompleted, serializeTask, taskInclude, type TaskRecord } from "./serializers";
@@ -437,9 +437,15 @@ export async function childHome() {
   const child = await student();
   const report = await progressReport();
   const today = todayISO();
-  const [todayTasks, importantTasks, notifications, settings] = await Promise.all([
+  const yesterday = addDays(today, -1);
+  const [todayTasks, yesterdayTasks, importantTasks, notifications, settings] = await Promise.all([
     prisma.task.findMany({
       where: { assignedDate: parseDateOnly(today) },
+      include: taskInclude,
+      orderBy: [{ isImportant: "desc" }, { createdAt: "asc" }],
+    }),
+    prisma.task.findMany({
+      where: { assignedDate: parseDateOnly(yesterday) },
       include: taskInclude,
       orderBy: [{ isImportant: "desc" }, { createdAt: "asc" }],
     }),
@@ -459,6 +465,7 @@ export async function childHome() {
   return {
     name: child.name,
     today,
+    yesterday,
     childCanReopenTasks: settings?.childCanReopenTasks ?? false,
     stats: {
       completed: report.totals.completed,
@@ -467,6 +474,9 @@ export async function childHome() {
       today: report.today,
     },
     todayTasks: todayTasks.map((task) => serializeTask(task, child.id)),
+    yesterdayTasks: yesterdayTasks
+      .filter((task) => !isTaskCompleted(task.completions, child.id))
+      .map((task) => serializeTask(task, child.id)),
     importantTasks: importantTasks.map((task) => serializeTask(task, child.id)),
     notifications: notifications.map((item) => ({
       id: item.id,

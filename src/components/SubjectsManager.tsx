@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
 import type { Subject } from "@/lib/types";
-import { Badge, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
+import { Badge, buttonClass, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
 
 export function SubjectsManager() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -82,7 +82,7 @@ export function SubjectsManager() {
             required
           />
         </label>
-        <button type="submit" disabled={busy} className="rounded-full bg-[#7eb6ea] px-5 py-3 font-extrabold text-white disabled:opacity-60">
+        <button type="submit" disabled={busy} className={buttonClass}>
           Add subject
         </button>
       </form>
@@ -103,15 +103,15 @@ export function SubjectsManager() {
               </div>
               {confirming ? (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => remove(subject)} className="rounded-full bg-rose-600 px-4 py-2 font-extrabold text-white disabled:opacity-60">
+                  <button type="button" disabled={busy} onClick={() => remove(subject)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white disabled:opacity-60">
                     {count > 0 ? `Remove subject and ${count === 1 ? "its task" : `${count} tasks`}` : "Remove subject"}
                   </button>
-                  <button type="button" onClick={() => setPending(null)} className="rounded-full bg-[#f6f1e8] px-4 py-2 font-bold">
+                  <button type="button" onClick={() => setPending(null)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white">
                     Cancel
                   </button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setPending(subject)} className="rounded-full bg-[#fff1f2] px-4 py-2 font-extrabold text-rose-600">
+                <button type="button" onClick={() => setPending(subject)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white">
                   Remove
                 </button>
               )}

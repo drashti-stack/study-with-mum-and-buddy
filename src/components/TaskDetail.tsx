@@ -51,20 +51,20 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
     <div className="space-y-4">
       {audience === "mother" ? (
         <div className="flex flex-wrap gap-2">
-          <Link href={`/mother/tasks/${id}/edit`} className="rounded-full bg-[#7eb6ea] px-4 py-3 font-extrabold text-white">
+          <Link href={`/mother/tasks/${id}/edit`} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433]">
             Edit
           </Link>
           {confirming ? (
             <>
-              <button type="button" onClick={remove} className="rounded-2xl bg-rose-600 px-4 py-3 font-extrabold text-white">
+              <button type="button" onClick={remove} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
                 Confirm delete
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className="rounded-2xl bg-white px-4 py-3 font-bold">
+              <button type="button" onClick={() => setConfirming(false)} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
                 Cancel
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirming(true)} className="rounded-2xl bg-white px-4 py-3 font-extrabold text-rose-600">
+            <button type="button" onClick={() => setConfirming(true)} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
               Delete
             </button>
           )}

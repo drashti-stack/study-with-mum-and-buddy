@@ -20,6 +20,8 @@ type ChildHome = {
     today: { assigned: number; completed: number; percent: number };
   };
   todayTasks: Task[];
+  yesterday: string;
+  yesterdayTasks: Task[];
   importantTasks: Task[];
 };
 
@@ -37,41 +39,42 @@ export function MotherDashboard() {
   if (!data) return <Spinner label="Loading dashboard" />;
 
   const cards = [
-    ["All tasks", data.stats.total, "/mother/tasks"],
-    ["Today's homework", data.stats.todayHomework, "/mother/tasks"],
-    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks"],
-    ["Completed", data.stats.completed, "/mother/tasks"],
-    ["Pending", data.stats.pending, "/mother/tasks"],
-    ["Exam tasks", data.stats.important, "/mother/exams"],
+    ["All tasks", data.stats.total, "/mother/tasks", "bg-[#d7ebff] text-[#1d4f86]"],
+    ["Today's homework", data.stats.todayHomework, "/mother/tasks", "bg-[#ffe4d4] text-[#9a4e2d]"],
+    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks", "bg-[#d5f5ea] text-[#1a6b58]"],
+    ["Completed", data.stats.completed, "/mother/tasks", "bg-[#d8f3c8] text-[#3d6b24]"],
+    ["Pending", data.stats.pending, "/mother/tasks", "bg-[#ffd6e0] text-[#9a3458]"],
+    ["Exam tasks", data.stats.important, "/mother/exams", "bg-[#fff1c2] text-[#8a6a12]"],
   ] as const;
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Dashboard</h1>
-        <p className="text-slate-500">Today is {formatLongDate(todayISO())}.</p>
-      </div>
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff6ea] to-[#ffe4d4] p-6 shadow-[0_16px_40px_rgba(90,140,190,0.16)]">
+        <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">Parent desk</p>
+        <h1 className="mt-3 text-3xl font-extrabold text-[#243044]">Dashboard</h1>
+        <p className="mt-1 font-bold text-[#5c6574]">Today is {formatLongDate(todayISO())}.</p>
+      </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {cards.map(([label, value, href]) => (
-          <Link key={label} href={href} className="rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-sm font-bold text-slate-500">{label}</p>
-            <p className="mt-2 text-4xl font-extrabold text-slate-900">{value}</p>
+        {cards.map(([label, value, href, tone]) => (
+          <Link key={label} href={href} className={`rounded-3xl p-5 shadow-sm ${tone}`}>
+            <p className="text-sm font-extrabold opacity-80">{label}</p>
+            <p className="mt-2 text-4xl font-extrabold">{value}</p>
           </Link>
         ))}
       </div>
-      <section className="rounded-3xl bg-white p-5 shadow-sm">
+      <section className="rounded-3xl bg-gradient-to-r from-[#e7f3ff] to-[#fff8ee] p-5 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold">Daily progress</h2>
-          <span className="text-2xl font-extrabold text-[#2f6fa8]">{data.stats.today.percent}%</span>
+          <h2 className="text-xl font-extrabold text-[#243044]">Daily progress</h2>
+          <span className="rounded-full bg-[#243044] px-3 py-1 text-lg font-extrabold text-white">{data.stats.today.percent}%</span>
         </div>
-        <ProgressBar percent={data.stats.today.percent} tone="bg-[#7eb6ea]" />
-        <p className="mt-2 text-sm text-slate-500">
+        <ProgressBar percent={data.stats.today.percent} tone="bg-[#2f6fa8]" />
+        <p className="mt-2 text-sm font-bold text-[#5c6574]">
           {data.stats.today.completed} of {data.stats.today.assigned} tasks assigned today are finished.
         </p>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-extrabold">Today’s tasks</h2>
-        {data.todayTasks.length === 0 ? <p className="rounded-3xl bg-white p-6 text-slate-500">Nothing is assigned for today.</p> : null}
+        <h2 className="text-xl font-extrabold text-[#243044]">Today’s tasks</h2>
+        {data.todayTasks.length === 0 ? <p className="rounded-3xl bg-[#fff8ee] p-6 font-bold text-[#7b8494]">Nothing is assigned for today.</p> : null}
         {data.todayTasks.map((task) => (
           <TaskCard key={task.id} task={task} audience="mother" />
         ))}
@@ -88,7 +91,8 @@ export function ChildDashboard() {
     setData((current) => {
       if (!current) return current;
       const replace = (task: Task) => (task.id === next.id ? next : task);
-      const wasDone = current.todayTasks.find((task) => task.id === next.id)?.completion.isCompleted;
+      const previous = [...current.todayTasks, ...current.yesterdayTasks].find((task) => task.id === next.id);
+      const wasDone = previous?.completion.isCompleted ?? false;
       const completedDelta = wasDone === next.completion.isCompleted ? 0 : next.completion.isCompleted ? 1 : -1;
       const todayCompleted = current.stats.today.completed + (current.todayTasks.some((task) => task.id === next.id) ? completedDelta : 0);
       return {
@@ -105,6 +109,7 @@ export function ChildDashboard() {
           },
         },
         todayTasks: current.todayTasks.map(replace),
+        yesterdayTasks: current.yesterdayTasks.map(replace),
         importantTasks: current.importantTasks.map(replace),
       };
     });
@@ -119,6 +124,7 @@ export function ChildDashboard() {
   if (error) return <ErrorBanner message={error} />;
   if (!data) return <Spinner label="Getting your work ready" />;
   const stars = data.importantTasks.filter((task) => !task.completion.isCompleted);
+  const leftover = data.yesterdayTasks.filter((task) => !task.completion.isCompleted);
 
   return (
     <div className="space-y-6">
@@ -132,6 +138,15 @@ export function ChildDashboard() {
           <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
       </section>
+      {leftover.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-2xl font-extrabold">Yesterday</h2>
+          <p className="font-bold text-[#b86a45]">{formatLongDate(data.yesterday)} still needs finishing.</p>
+          {leftover.map((task) => (
+            <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
+          ))}
+        </section>
+      ) : null}
       <section className="space-y-3">
         <h2 className="text-2xl font-extrabold">Today’s work</h2>
         {data.todayTasks.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">Nothing for today. Time to play.</p> : null}

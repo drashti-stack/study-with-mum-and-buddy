@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiClientError } from "@/lib/client";
-import { formatDateTime, formatLongDate } from "@/lib/dates";
+import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "./Characters";
 import { TaskCard } from "./TaskCard";
-import { Badge, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
+import { Badge, buttonClass, EmptyState, ErrorBanner, inputClass, selectClass, Spinner, subjectTone } from "./ui";
 
 export function TaskBrowser({
   audience,
@@ -24,7 +24,7 @@ export function TaskBrowser({
   const [tasks, setTasks] = useState<Task[]>([]);
   const [canReopen, setCanReopen] = useState(false);
   const [q, setQ] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => (importantOnly ? "" : todayISO()));
   const [subjectId, setSubjectId] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
@@ -91,7 +91,7 @@ export function TaskBrowser({
           <p className="mt-1 text-slate-500">{intro}</p>
         </div>
         {audience === "mother" && !importantOnly ? (
-          <Link href="/mother/tasks/new" className="rounded-full bg-[#7eb6ea] px-4 py-3 font-extrabold text-white">
+          <Link href="/mother/tasks/new" className={buttonClass}>
             New task
           </Link>
         ) : null}
@@ -99,7 +99,7 @@ export function TaskBrowser({
       <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3">
         <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
         <input className={inputClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        <select className={inputClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
+        <select className={selectClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
           <option value="">All subjects</option>
           {subjects.map((subject) => (
             <option key={subject.id} value={subject.id}>
@@ -107,18 +107,18 @@ export function TaskBrowser({
             </option>
           ))}
         </select>
-        <select className={inputClass} value={type} onChange={(event) => setType(event.target.value)}>
+        <select className={selectClass} value={type} onChange={(event) => setType(event.target.value)}>
           <option value="">Homework and classwork</option>
           <option value="HOMEWORK">Homework</option>
           <option value="CLASSWORK">Classwork</option>
         </select>
-        <select className={inputClass} value={status} onChange={(event) => setStatus(event.target.value)}>
+        <select className={selectClass} value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">Any status</option>
           <option value="pending">Pending</option>
           <option value="completed">Completed</option>
         </select>
         {importantOnly ? null : (
-          <select className={inputClass} value={important} onChange={(event) => setImportant(event.target.value)}>
+          <select className={selectClass} value={important} onChange={(event) => setImportant(event.target.value)}>
             <option value="">Any importance</option>
             <option value="true">Important for exams</option>
             <option value="false">Not marked important</option>
@@ -165,15 +165,15 @@ export function TaskBrowser({
               <div className="mt-3">
                 {pendingDelete === task.id ? (
                   <span className="flex flex-wrap gap-2">
-                    <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-rose-600 px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
+                    <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
                       Yes, delete
                     </button>
-                    <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#f6f1e8] px-3 py-1.5 font-bold">
+                    <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
                       Cancel
                     </button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#fff1f2] px-3 py-1.5 font-extrabold text-rose-600">
+                  <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
                     Delete
                   </button>
                 )}
@@ -213,15 +213,15 @@ export function TaskBrowser({
                   <td className="px-4 py-3">
                     {pendingDelete === task.id ? (
                       <span className="flex flex-wrap gap-2">
-                        <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-rose-600 px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
+                        <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
                           Yes, delete
                         </button>
-                        <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#f6f1e8] px-3 py-1.5 font-bold">
+                        <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
                           Cancel
                         </button>
                       </span>
                     ) : (
-                      <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#fff1f2] px-3 py-1.5 font-extrabold text-rose-600">
+                      <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
                         Delete
                       </button>
                     )}

@@ -112,7 +112,7 @@ export function PdfList({ files }: { files: Attachment[] }) {
         <div key={file.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <p className="min-w-0 flex-1 truncate font-bold text-slate-800">{file.fileName}</p>
-            <a href={file.url} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-sky-600 px-4 py-2 text-sm font-bold text-white">
+            <a href={file.url} target="_blank" rel="noreferrer" className="shrink-0 rounded-full bg-[#243044] px-4 py-2 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1a2433]">
               Open PDF
             </a>
           </div>

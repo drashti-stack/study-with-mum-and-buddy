@@ -6,7 +6,7 @@ import { upload } from "@vercel/blob/client";
 import { api, ApiClientError } from "@/lib/client";
 import { todayISO } from "@/lib/dates";
 import type { Subject, Task, TaskType } from "@/lib/types";
-import { ErrorBanner, Field, inputClass } from "./ui";
+import { buttonClass, ErrorBanner, Field, inputClass, selectClass } from "./ui";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -210,13 +210,13 @@ export function TaskForm({ task }: { task?: Task }) {
       </Field>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Task type" error={fields.type}>
-          <select className={inputClass} value={type} onChange={(event) => setType(event.target.value as TaskType)}>
+          <select className={selectClass} value={type} onChange={(event) => setType(event.target.value as TaskType)}>
             <option value="HOMEWORK">Homework</option>
             <option value="CLASSWORK">Classwork</option>
           </select>
         </Field>
         <Field label="Subject" error={fields.subjectId}>
-          <select className={inputClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
+          <select className={selectClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
             {subjects.map((subject) => (
               <option key={subject.id} value={subject.id}>
                 {subject.name}
@@ -295,7 +295,7 @@ export function TaskForm({ task }: { task?: Task }) {
           ))}
         </ul>
       ) : null}
-      <button type="submit" disabled={saving || !uploadReady} className="rounded-full bg-[#7eb6ea] px-5 py-3 font-extrabold text-white disabled:opacity-60">
+      <button type="submit" disabled={saving || !uploadReady} className={buttonClass}>
         {saving ? "Saving..." : task ? "Save changes" : "Create task"}
       </button>
     </form>

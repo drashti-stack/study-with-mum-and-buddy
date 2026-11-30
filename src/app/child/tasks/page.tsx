@@ -5,7 +5,7 @@ export default function Page() {
     <TaskBrowser
       audience="child"
       title="My work"
-      intro="All the work Mum has given you."
+      intro="Today’s work. Clear the date to see every day."
     />
   );
 }
