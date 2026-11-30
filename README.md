@@ -19,10 +19,11 @@ A parent and child app for daily homework, classwork, notes, pictures, PDFs, and
 cp .env.example .env
 ```
 
-Use the same two Supabase URLs on this machine and on Vercel.
+Use the same Supabase values on this machine and on Vercel. The names include the `STORAGE` prefix.
 
-- `DATABASE_URL` is the **transaction pooler** string, port `6543`, with `sslmode=require&pgbouncer=true&connection_limit=1`.
-- `DIRECT_URL` is the **session pooler** string, port `5432`, with `sslmode=require`. Migrations use this URL. Use the session pooler, not `db.<project-ref>.supabase.co`, so Vercel can reach the database over IPv4.
+- `STORAGE_POSTGRES_PRISMA_URL` is the **transaction pooler** string, port `6543`, with `sslmode=require&pgbouncer=true&connection_limit=1`.
+- `STORAGE_POSTGRES_URL_NON_POOLING` is the **session pooler** string, port `5432`, with `sslmode=require`. Migrations use this URL. Use the session pooler, not `db.<project-ref>.supabase.co`, so Vercel can reach the database over IPv4.
+- `NEXT_PUBLIC_STORAGE_SUPABASE_URL` is the project URL, and `NEXT_PUBLIC_STORAGE_SUPABASE_ANON_KEY` is the anon key.
 
 Leave `BLOB_READ_WRITE_TOKEN` unset so pictures and PDFs stay in `storage/uploads`.
 
@@ -49,12 +50,12 @@ Re-running the seed replaces the sample tasks and both accounts.
 ## Deploy on Vercel
 
 1. In the Vercel project, open **Settings → Environment Variables**.
-2. Set `DATABASE_URL` and `DIRECT_URL` to the same Supabase values as in `.env`.
-3. Set `AUTH_SECRET` to a long random string.
-4. Set `APP_TIMEZONE` and `NEXT_PUBLIC_APP_TIMEZONE` to `Asia/Kolkata`, or another IANA timezone.
-5. Create a Vercel Blob store and set `BLOB_READ_WRITE_TOKEN`. Pictures and PDFs are private and are still opened only through the signed-in file route. Without this token, uploads cannot be kept on Vercel.
-6. Import the project. The build runs `prisma generate`, `prisma migrate deploy`, and `next build`.
-7. Seed the family once from your computer. `.env` already has the Supabase URLs:
+2. The Supabase integration already provides `STORAGE_POSTGRES_PRISMA_URL`, `STORAGE_POSTGRES_URL_NON_POOLING`, `NEXT_PUBLIC_STORAGE_SUPABASE_URL`, and `NEXT_PUBLIC_STORAGE_SUPABASE_ANON_KEY`. Prisma uses the first two.
+3. Add `AUTH_SECRET` as a long random string. Add `NEXT_PUBLIC_APP_TIMEZONE` as `Asia/Kolkata`.
+4. Remove `DATABASE_URL` and `DIRECT_URL`. Those are the earlier database values, and this project does not read them.
+5. Create a Vercel Blob store and set `BLOB_READ_WRITE_TOKEN` when you want picture and PDF uploads on Vercel. Without it, uploads stay on local disk and cannot be kept on Vercel.
+6. Deploy the project. The build runs `prisma generate`, `prisma migrate deploy`, and `next build`.
+7. Seed the family once from your computer. `.env` needs the same two Postgres URLs:
 
 ```bash
 npx prisma db seed
