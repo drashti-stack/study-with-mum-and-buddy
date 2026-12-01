@@ -18,6 +18,7 @@ import {
 import { APP_NAME } from "@/lib/brand";
 import { api } from "@/lib/client";
 import type { AppNotification, SessionUser } from "@/lib/types";
+import { NavigationLoader } from "@/components/ui";
 import { Buddy } from "@/components/ui/Characters";
 
 const links = [
@@ -38,6 +39,11 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    setMoving(false);
+  }, [pathname]);
 
   useEffect(() => {
     api<{ user: SessionUser }>("/api/auth/me").then((data) => setUser(data.user)).catch(() => undefined);
@@ -61,11 +67,15 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
       setUnread((count) => Math.max(0, count - 1));
     }
     setShowNotes(false);
-    if (note.taskId) router.push(`/mother/tasks/${note.taskId}`);
+    if (note.taskId) {
+      setMoving(true);
+      router.push(`/mother/tasks/${note.taskId}`);
+    }
   }
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454]">
+      <NavigationLoader active={moving} />
       <div className="pointer-events-none absolute -left-16 top-16 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
       <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
       <div className="pointer-events-none absolute bottom-8 right-10 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />
@@ -73,10 +83,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
       <aside className={`fixed inset-y-3 left-3 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[2rem] bg-white/95 p-4 text-[#3c4454] shadow-[0_16px_40px_rgba(120,100,70,0.12)] transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-[110%]"}`}>
         <div className="flex items-center gap-3 px-2 py-3">
           <Buddy className="h-16 w-14 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-sm font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
-            <p className="truncate text-base font-extrabold">{user?.name ?? "Parent desk"}</p>
-          </div>
+          <p className="min-w-0 text-sm font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
         </div>
         <nav className="mt-2 flex-1 space-y-1">
           {links.map((link) => {
@@ -86,7 +93,10 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={link.href}
                 href={link.href}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false);
+                  if (pathname !== link.href) setMoving(true);
+                }}
                 className={`flex items-center gap-3 rounded-2xl px-3 py-3 font-extrabold ${active ? link.tint : "text-[#8b93a1] hover:bg-[#fff8ee]"}`}
               >
                 <Icon className="h-5 w-5" />
@@ -101,16 +111,13 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
         </button>
       </aside>
       {open ? <button className="fixed inset-0 z-30 bg-[#243044]/30 lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)} /> : null}
-      <div className="relative z-10 lg:pl-80">
-        <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
+      <div className="relative z-10 lg:pl-[19.5rem]">
+        <header className="flex items-center justify-between gap-3 px-4 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <button type="button" className="shrink-0 rounded-full bg-white p-3 shadow-sm lg:hidden" onClick={() => setOpen((value) => !value)} aria-label="Menu">
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
-              <p className="truncate text-lg font-extrabold">{user ? `Hello, ${user.name}` : "Hello"}</p>
-            </div>
+            <p className="truncate text-lg font-extrabold">{user ? `Hello, ${user.name}` : "Hello"}</p>
           </div>
           <div className="relative flex items-center gap-2">
             <button type="button" className="relative rounded-full bg-white p-3 shadow-sm" onClick={() => setShowNotes((value) => !value)} aria-label="Notifications">
@@ -136,7 +143,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
             ) : null}
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 pb-10 md:px-8">{children}</main>
+        <main className="px-4 pb-10">{children}</main>
       </div>
     </div>
   );

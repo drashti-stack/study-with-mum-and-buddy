@@ -265,6 +265,7 @@ export async function deleteAttachment(taskId: string, attachmentId: string) {
 export async function deleteTask(id: string) {
   const task = await prisma.task.findUnique({ where: { id }, include: { attachments: true } });
   if (!task) throw new ApiError(404, "Task not found");
+  await prisma.notification.deleteMany({ where: { taskId: id } });
   await prisma.task.delete({ where: { id } });
   await Promise.all(task.attachments.map((item) => removeStored(item.filePath)));
   await removeTaskFolder(id);
@@ -400,7 +401,7 @@ export async function dashboardData() {
   });
   const all = await prisma.task.findMany({ select: { type: true, isImportant: true, assignedDate: true } });
   const notifications = await prisma.notification.findMany({
-    where: { user: { role: "MOTHER" } },
+    where: { user: { role: "MOTHER" }, taskId: { not: null } },
     orderBy: { createdAt: "desc" },
     take: 5,
   });
@@ -485,7 +486,7 @@ export async function childHome() {
       take: 8,
     }),
     prisma.notification.findMany({
-      where: { userId: child.id },
+      where: { userId: child.id, taskId: { not: null } },
       orderBy: { createdAt: "desc" },
       take: 8,
     }),

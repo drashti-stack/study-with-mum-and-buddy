@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { TaskDetailScreen } from "@/components/tasks/TaskDetail";
+import { Spinner } from "@/components/ui";
 
 export const instant = false;
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="font-bold text-slate-500">Loading task...</p>}>
+    <Suspense fallback={<Spinner label="Loading task" />}>
       <TaskDetailScreen audience="mother" />
     </Suspense>
   );

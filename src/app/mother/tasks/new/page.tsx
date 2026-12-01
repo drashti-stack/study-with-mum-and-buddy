@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { NewTaskScreen } from "@/components/tasks/TaskForm";
+import { Spinner } from "@/components/ui";
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="font-bold text-slate-500">Loading form...</p>}>
+    <Suspense fallback={<Spinner label="Loading the form" />}>
       <NewTaskScreen />
     </Suspense>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Trash2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui";
 
 export function ConfirmDialog({
   open,
@@ -55,7 +56,7 @@ export function ConfirmDialog({
             className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-3 font-extrabold text-white disabled:opacity-60"
           >
             <Trash2 className="h-5 w-5" />
-            {busy ? "Deleting..." : confirmLabel}
+            {busy ? <BusyLabel label="Deleting" /> : confirmLabel}
           </button>
         </div>
       </div>

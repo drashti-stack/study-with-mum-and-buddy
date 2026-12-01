@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import type { Subject } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Badge, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
+import { Badge, BusyLabel, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
 
 export function SubjectsManager() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -82,8 +82,7 @@ export function SubjectsManager() {
           />
         </label>
         <button type="submit" disabled={busy} className={buttonClass}>
-          <Plus className="h-5 w-5" />
-          Add subject
+          {busy ? <BusyLabel label="Adding" /> : <><Plus className="h-5 w-5" />Add subject</>}
         </button>
       </form>
       {loading ? <Spinner label="Loading subjects" /> : null}

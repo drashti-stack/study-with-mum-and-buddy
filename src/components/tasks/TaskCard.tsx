@@ -8,7 +8,7 @@ import { formatDateTime, formatLongDate } from "@/lib/dates";
 import type { Task } from "@/lib/types";
 import { ImageGallery, PdfList } from "./ImageGallery";
 import { SubjectMascot } from "@/components/ui/Characters";
-import { Badge, ErrorBanner, subjectTone } from "@/components/ui";
+import { Badge, BusyLabel, ErrorBanner, subjectTone } from "@/components/ui";
 
 export function TaskCard({
   task,
@@ -55,7 +55,7 @@ export function TaskCard({
   }
 
   return (
-    <article className="rounded-[2rem] bg-white p-5 shadow-[0_10px_30px_rgba(120,100,70,0.06)]">
+    <article className="rounded-[2rem] bg-white p-5 shadow-[0_10px_30px_rgba(120,100,70,0.06)] dark:bg-[#243044] dark:shadow-[0_10px_30px_rgba(0,0,0,0.22)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -69,13 +69,13 @@ export function TaskCard({
               </Badge>
             ) : null}
           </div>
-          <h3 className="flex items-start gap-2 text-xl font-extrabold text-slate-900">
+          <h3 className="flex items-start gap-2 text-xl font-extrabold text-slate-900 dark:text-[#f4efe6]">
             {audience === "child" ? <SubjectMascot name={task.subject.name} className="h-12 w-12 shrink-0" /> : null}
-            <Link href={href} className="min-w-0 hover:text-sky-700">
+            <Link href={href} className="min-w-0 hover:text-sky-700 dark:hover:text-[#9ec9f5]">
               {task.title}
             </Link>
           </h3>
-          <p className="text-sm font-semibold text-slate-500">{formatLongDate(task.assignedDate)}</p>
+          <p className="text-sm font-semibold text-slate-500 dark:text-[#b7c0ce]">{formatLongDate(task.assignedDate)}</p>
         </div>
         {task.completion.isCompleted ? (
           <Badge className="bg-[#d5f5ea] text-[#1f7a68]">
@@ -115,7 +115,7 @@ export function TaskCard({
               className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2f6fa8] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#245a8a] disabled:opacity-60"
             >
               <Play className="h-6 w-6" />
-              {busy ? "Saving..." : "Start"}
+              {busy ? <BusyLabel label="Starting" /> : "Start"}
             </button>
           ) : !task.completion.isCompleted ? (
             <button
@@ -124,7 +124,7 @@ export function TaskCard({
               onClick={() => update("complete")}
               className="w-full rounded-full bg-[#243044] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60"
             >
-              {busy ? "Saving..." : "Done"}
+              {busy ? <BusyLabel label="Finishing" /> : "Done"}
             </button>
           ) : canReopen ? (
             <button
@@ -133,7 +133,7 @@ export function TaskCard({
               onClick={() => update("reopen")}
               className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm disabled:opacity-60"
             >
-              {busy ? "Saving..." : "Reopen task"}
+              {busy ? <BusyLabel label="Reopening" /> : "Reopen task"}
             </button>
           ) : (
             <p className="text-lg font-extrabold text-[#1f7a68]">Yay! All done.</p>

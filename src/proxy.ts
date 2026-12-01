@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!session) {
-    if (pathname === "/login") return NextResponse.next();
+    if (pathname === "/login" || pathname === "/privacy" || pathname === "/terms") return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

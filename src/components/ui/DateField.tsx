@@ -72,19 +72,19 @@ export function DateField({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-left text-base font-extrabold text-[#243044] shadow-sm outline-none ring-[#d7ebff] transition hover:border-[#c9bba6] focus:border-[#8ebff0] focus:ring-4"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-left text-base font-extrabold text-[#243044] shadow-sm outline-none ring-[#d7ebff] transition hover:border-[#c9bba6] focus:border-[#8ebff0] focus:ring-4 dark:border-[#3a465c] dark:bg-[#1e2940] dark:text-[#f4efe6]"
       >
-        <span className={value ? "" : "font-semibold text-[#8b93a1]"}>{value ? formatLongDate(value) : "DD MM YYYY"}</span>
+        <span className={value ? "" : "font-semibold text-[#8b93a1]"}>{value ? formatLongDate(value) : "DD-MM-YYYY"}</span>
         <CalendarDays className="h-5 w-5 shrink-0 text-[#2f6fa8]" />
       </button>
       <input className="sr-only" tabIndex={-1} aria-hidden value={value} required={required} onChange={() => undefined} />
       {open ? (
-        <div className="absolute left-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-[1.5rem] border border-[#eadfce] bg-white shadow-[0_18px_40px_rgba(36,48,68,0.16)]">
+        <div className="absolute left-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-[1.5rem] border border-[#eadfce] bg-white shadow-[0_18px_40px_rgba(36,48,68,0.16)] dark:border-[#3a465c] dark:bg-[#243044] dark:text-[#f4efe6]">
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-3 py-3">
             <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8]" onClick={() => setMonth((current) => shift(current, -1))} aria-label="Previous month">
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <p className="text-base font-extrabold text-[#243044]">{monthTitle(month)}</p>
+            <p className="text-base font-extrabold text-[#243044] dark:text-[#f4efe6]">{monthTitle(month)}</p>
             <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8]" onClick={() => setMonth((current) => shift(current, 1))} aria-label="Next month">
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -114,7 +114,7 @@ export function DateField({
                           ? "bg-[#243044] text-white"
                           : weekend
                             ? "bg-[#fff8ee] text-[#b86a45] hover:bg-[#ffe4d4]"
-                            : "text-[#3c4454] hover:bg-[#e7f3ff]"
+                            : "text-[#3c4454] hover:bg-[#e7f3ff] dark:text-[#f4efe6] dark:hover:bg-[#1e2940]"
                   }`}
                 >
                   {date ? Number(date.slice(-2)) : ""}

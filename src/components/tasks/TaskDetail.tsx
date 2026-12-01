@@ -13,7 +13,7 @@ import { ErrorBanner, iconButtonClass, Spinner } from "@/components/ui";
 export function TaskDetailScreen({ audience }: { audience: "mother" | "child" }) {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  if (!id) return <p className="font-bold text-slate-500">Loading task...</p>;
+  if (!id) return <Spinner label="Loading task" />;
   return <TaskDetail id={id} audience={audience} />;
 }
 

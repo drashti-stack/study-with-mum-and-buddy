@@ -6,7 +6,7 @@ import { APP_NAME } from "@/lib/brand";
 import { api, ApiClientError } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
 import { Booky, Buddy, Robot, Sprout, Starry } from "@/components/ui/Characters";
-import { ErrorBanner, Field, inputClass } from "@/components/ui";
+import { ErrorBanner, Field, inputClass, Spinner } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -53,6 +53,11 @@ export default function LoginPage() {
       </section>
       <section className="flex items-center justify-center overflow-x-hidden bg-[#fff8ee] px-4 py-10 sm:px-6 sm:py-12 lg:bg-transparent">
         <form onSubmit={onSubmit} className="w-full max-w-md space-y-4">
+          {busy ? (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
+              <Spinner label="Signing in" />
+            </div>
+          ) : null}
           <div className="flex items-end justify-center gap-1 lg:hidden">
             <Buddy className="h-16 w-14" />
             <Robot className="h-14 w-12" />
@@ -70,7 +75,7 @@ export default function LoginPage() {
             <input className={inputClass} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           </Field>
           <button type="submit" disabled={busy} className="w-full rounded-full bg-[#243044] py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60">
-            {busy ? "Signing in..." : "Sign in"}
+            {busy ? "Please wait" : "Sign in"}
           </button>
           {showDemo ? (
             <div className="rounded-[1.5rem] bg-[#fff8ee] p-4 text-sm text-[#5c4a12]">

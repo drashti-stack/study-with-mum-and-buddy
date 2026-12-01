@@ -38,7 +38,7 @@ function numericDate(date: Date, timeZone: string) {
     year: "numeric",
   }).formatToParts(date);
   const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${pick("day")} ${pick("month")} ${pick("year")}`;
+  return `${pick("day")}-${pick("month")}-${pick("year")}`;
 }
 
 export function formatLongDate(iso: string) {

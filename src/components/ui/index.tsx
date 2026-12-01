@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { Buddy } from "./Characters";
 
 export function subjectTone(name: string) {
   const tones: Record<string, string> = {
@@ -21,11 +24,54 @@ export function Badge({ children, className = "" }: { children: ReactNode; class
   );
 }
 
+export function BusyLabel({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center justify-center gap-2">
+      <span className="inline-flex items-end gap-1" aria-hidden>
+        <span className="loader-dot h-2 w-2 rounded-full bg-white" />
+        <span className="loader-dot h-2 w-2 rounded-full bg-[#ffe9a0] [animation-delay:0.15s]" />
+        <span className="loader-dot h-2 w-2 rounded-full bg-[#ffd0e4] [animation-delay:0.3s]" />
+      </span>
+      {label}
+    </span>
+  );
+}
+
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3 py-10 text-slate-500" role="status">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-sky-500" />
-      {label}
+    <div className="flex min-h-56 items-center justify-center py-6" role="status" aria-live="polite">
+      <div className="flex w-full max-w-sm flex-col items-center rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-8 py-8 text-center shadow-[0_16px_40px_rgba(90,140,190,0.18)]">
+        <Buddy className="buddy-float h-24 w-20" />
+        <span className="mt-2 inline-flex items-end gap-2" aria-hidden>
+          <span className="loader-dot h-3 w-3 rounded-full bg-[#7eb6ea]" />
+          <span className="loader-dot h-3 w-3 rounded-full bg-[#ffe08a] [animation-delay:0.15s]" />
+          <span className="loader-dot h-3 w-3 rounded-full bg-[#f3a0b8] [animation-delay:0.3s]" />
+        </span>
+        <p className="mt-4 text-lg font-extrabold text-[#243044]">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+export function NavigationLoader({ active }: { active: boolean }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!active) {
+      setVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setVisible(true), 160);
+    return () => window.clearTimeout(timer);
+  }, [active]);
+
+  if (!visible) return null;
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 overflow-hidden bg-[#ffe9a0]">
+        <div className="loader-bar h-full w-1/3 rounded-full bg-[#2f6fa8]" />
+      </div>
+      <Spinner label="One moment" />
     </div>
   );
 }
@@ -40,7 +86,7 @@ export function ErrorBanner({ message }: { message: string }) {
 }
 
 export function PageBanner({
-  kicker = "Parent desk",
+  kicker,
   title,
   body,
   children,
@@ -50,11 +96,12 @@ export function PageBanner({
   body?: string;
   children?: ReactNode;
 }) {
+  const showKicker = Boolean(kicker && kicker.trim().toLowerCase() !== title.trim().toLowerCase());
   return (
     <section className="flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)] sm:p-6">
       <div className="min-w-0">
-        <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{kicker}</p>
-        <h1 className="mt-3 text-3xl font-extrabold text-[#243044]">{title}</h1>
+        {showKicker ? <p className="mb-3 inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{kicker}</p> : null}
+        <h1 className="text-3xl font-extrabold text-[#243044]">{title}</h1>
         {body ? <p className="mt-1 max-w-xl font-bold text-[#5c6574]">{body}</p> : null}
       </div>
       {children}
@@ -64,9 +111,9 @@ export function PageBanner({
 
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <p className="text-lg font-extrabold text-slate-800">{title}</p>
-      <p className="mt-2 text-slate-500">{body}</p>
+    <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-[#3a465c] dark:bg-[#243044]">
+      <p className="text-lg font-extrabold text-slate-800 dark:text-[#f4efe6]">{title}</p>
+      <p className="mt-2 text-slate-500 dark:text-[#b7c0ce]">{body}</p>
     </div>
   );
 }
@@ -98,7 +145,7 @@ export function Field({
 }
 
 export const inputClass =
-  "w-full max-w-full rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-base text-[#3c4454] outline-none ring-[#d7ebff] focus:border-[#8ebff0] focus:ring-4";
+  "w-full max-w-full rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-base text-[#3c4454] outline-none ring-[#d7ebff] focus:border-[#8ebff0] focus:ring-4 dark:border-[#3a465c] dark:bg-[#1e2940] dark:text-[#f4efe6]";
 
 export const buttonClass =
   "inline-flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";

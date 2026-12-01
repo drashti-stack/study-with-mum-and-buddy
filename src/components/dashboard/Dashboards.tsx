@@ -7,7 +7,7 @@ import { formatLongDate, todayISO } from "@/lib/dates";
 import type { DashboardData, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "@/components/tasks/TaskCard";
-import { ErrorBanner, PageBanner, ProgressBar, Spinner } from "@/components/ui";
+import { ErrorBanner, ProgressBar, Spinner } from "@/components/ui";
 
 type ChildHome = {
   name: string;
@@ -49,10 +49,11 @@ export function MotherDashboard() {
 
   return (
     <div className="space-y-5">
-      <PageBanner title="Dashboard" body={`Today is ${formatLongDate(todayISO())}.`}>
-        <Buddy className="h-24 w-20 shrink-0" />
-      </PageBanner>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-6 py-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)]">
+        <p className="text-sm font-extrabold text-[#2f6fa8]">Today</p>
+        <h1 className="mt-1 text-3xl font-extrabold text-[#243044]">{formatLongDate(todayISO())}</h1>
+      </section>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {cards.map(([label, value, href, tone]) => (
           <Link key={label} href={href} className={`rounded-3xl p-5 shadow-sm ${tone}`}>
             <p className="text-sm font-extrabold opacity-80">{label}</p>
@@ -132,9 +133,8 @@ export function ChildDashboard() {
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ffe9a0] via-[#fff8ee] to-[#c7e7ff] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.18)] sm:p-6">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{data.name}</p>
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">Hello, {data.name}!</h1>
-            <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg">{formatLongDate(data.today)}</p>
+            <h1 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#243044]">Hello, {data.name}!</h1>
+            <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg dark:text-[#3c4454]">{formatLongDate(data.today)}</p>
           </div>
           <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
@@ -167,7 +167,7 @@ export function ChildDashboard() {
       ) : null}
       <section className="space-y-3">
         <h2 className="text-2xl font-extrabold">Today’s work</h2>
-        {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">Nothing for today. Time to play.</p> : null}
+        {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">Nothing for today. Time to play.</p> : null}
         {data.todayTasks.map((task) => (
           <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}
@@ -181,7 +181,7 @@ export function ChildDashboard() {
             See all
           </Link>
         </div>
-        {stars.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">No star work right now.</p> : null}
+        {stars.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">No star work right now.</p> : null}
         {stars.map((task) => (
           <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
-import { buttonClass, ErrorBanner, PageBanner } from "@/components/ui";
+import { buttonClass, ErrorBanner, PageBanner, Spinner } from "@/components/ui";
 
 export function SettingsForm() {
   const [allowed, setAllowed] = useState(false);
@@ -31,6 +31,8 @@ export function SettingsForm() {
       setError(err instanceof ApiClientError ? err.message : "Could not save");
     }
   }
+
+  if (!ready && !error) return <Spinner label="Loading settings" />;
 
   return (
     <div className="max-w-2xl space-y-4">

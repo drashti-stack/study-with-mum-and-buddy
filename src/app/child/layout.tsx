@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { ChildShell } from "@/components/layout/ChildShell";
+import { Spinner } from "@/components/ui";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="p-6 font-bold text-slate-500">Getting your work ready...</div>}>
+    <Suspense fallback={<Spinner label="Getting your work ready" />}>
       <ChildShell>{children}</ChildShell>
     </Suspense>
   );

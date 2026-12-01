@@ -9,11 +9,11 @@ export async function GET() {
     const user = await requireMother();
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { userId: user.id },
+        where: { userId: user.id, taskId: { not: null } },
         orderBy: { createdAt: "desc" },
         take: 40,
       }),
-      prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+      prisma.notification.count({ where: { userId: user.id, readAt: null, taskId: { not: null } } }),
     ]);
     return NextResponse.json({
       unreadCount,

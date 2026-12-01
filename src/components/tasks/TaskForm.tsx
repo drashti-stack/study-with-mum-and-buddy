@@ -9,7 +9,7 @@ import { todayISO } from "@/lib/dates";
 import type { Subject, Task, TaskType } from "@/lib/types";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
-import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner } from "@/components/ui";
+import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner, Spinner } from "@/components/ui";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -32,7 +32,7 @@ export function NewTaskScreen() {
 
 export function EditTaskScreen() {
   const params = useParams<{ id: string }>();
-  if (!params.id) return <p className="font-bold text-slate-500">Loading task...</p>;
+  if (!params.id) return <Spinner label="Loading task" />;
   return <EditTask id={params.id} />;
 }
 
@@ -45,7 +45,7 @@ export function EditTask({ id }: { id: string }) {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Task not found"));
   }, [id]);
   if (error) return <ErrorBanner message={error} />;
-  if (!task) return <p className="font-bold text-slate-500">Loading task...</p>;
+  if (!task) return <Spinner label="Loading task" />;
   return <TaskForm task={task} />;
 }
 
@@ -237,13 +237,17 @@ export function TaskForm({ task }: { task?: Task }) {
       } else {
         setError(err instanceof Error ? err.message : "Could not save this task");
       }
-    } finally {
       setSaving(false);
     }
   }
 
   return (
     <form onSubmit={onSubmit} autoComplete="off" className="space-y-5 rounded-[2rem] bg-white p-5 shadow-[0_16px_40px_rgba(90,140,190,0.1)] md:p-6">
+      {saving ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
+          <Spinner label={task ? "Saving the changes" : "Creating the task"} />
+        </div>
+      ) : null}
       <ErrorBanner message={error} />
       <Field label="Task title" error={fields.title}>
         <input className={inputClass} value={title} autoComplete="off" onChange={(event) => setTitle(event.target.value)} required maxLength={160} />
@@ -343,7 +347,7 @@ export function TaskForm({ task }: { task?: Task }) {
         </ul>
       ) : null}
       <button type="submit" disabled={saving || !uploadReady} className={buttonClass}>
-        {saving ? "Saving..." : task ? "Save changes" : "Create task"}
+        {saving ? "Please wait" : task ? "Save changes" : "Create task"}
       </button>
     </form>
   );

@@ -60,8 +60,8 @@ export function TaskBrowser({
     if (type) params.set("type", type);
     if (status) params.set("status", status);
     if (important) params.set("important", important);
+    setLoading(true);
     const handle = window.setTimeout(() => {
-      setLoading(true);
       api<{ tasks: Task[] }>(`/api/tasks?${params.toString()}`)
         .then((data) => {
           setTasks(data.tasks);
@@ -90,7 +90,7 @@ export function TaskBrowser({
   return (
     <div className="space-y-5">
       {audience === "mother" ? (
-        <PageBanner kicker={importantOnly ? "Star work" : "Tasks"} title={title} body={intro}>
+        <PageBanner title={title} body={intro}>
           {!importantOnly ? (
             <button type="button" className={buttonClass} onClick={() => router.push(`/mother/tasks/new?n=${crypto.randomUUID()}`)}>
               <Plus className="h-5 w-5" />
@@ -103,15 +103,15 @@ export function TaskBrowser({
       ) : (
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-3 text-3xl font-extrabold text-slate-900">
+            <h1 className="flex items-center gap-3 text-3xl font-extrabold text-slate-900 dark:text-[#f4efe6]">
               {importantOnly ? <Starry className="h-12 w-12 sm:h-14 sm:w-14" /> : <Buddy className="h-14 w-12 sm:h-16 sm:w-14" />}
               {title}
             </h1>
-            <p className="mt-1 text-slate-500">{intro}</p>
+            <p className="mt-1 text-slate-500 dark:text-[#b7c0ce]">{intro}</p>
           </div>
         </div>
       )}
-      <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]">
         <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
         <DateField value={date} onChange={setDate} allowClear />
         <MenuSelect
