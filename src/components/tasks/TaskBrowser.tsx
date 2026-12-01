@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
-import { Buddy, Starry } from "./Characters";
+import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
-import { Badge, buttonClass, EmptyState, ErrorBanner, inputClass, selectClass, Spinner, subjectTone } from "./ui";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MenuSelect } from "@/components/ui/MenuSelect";
+import { DateField } from "@/components/ui/DateField";
+import { Badge, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
 
 export function TaskBrowser({
   audience,
@@ -31,8 +36,10 @@ export function TaskBrowser({
   const [important, setImportant] = useState(importantOnly ? "true" : "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const router = useRouter();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const pendingTask = tasks.find((task) => task.id === pendingDelete) ?? null;
 
   useEffect(() => {
     api<{ subjects: Subject[] }>("/api/subjects")
@@ -82,47 +89,68 @@ export function TaskBrowser({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-3 text-3xl font-extrabold text-slate-900">
-            {audience === "child" ? (importantOnly ? <Starry className="h-12 w-12 sm:h-14 sm:w-14" /> : <Buddy className="h-14 w-12 sm:h-16 sm:w-14" />) : null}
-            {title}
-          </h1>
-          <p className="mt-1 text-slate-500">{intro}</p>
+      {audience === "mother" ? (
+        <PageBanner kicker={importantOnly ? "Star work" : "Tasks"} title={title} body={intro}>
+          {!importantOnly ? (
+            <button type="button" className={buttonClass} onClick={() => router.push(`/mother/tasks/new?n=${crypto.randomUUID()}`)}>
+              <Plus className="h-5 w-5" />
+              New task
+            </button>
+          ) : (
+            <Starry className="h-16 w-16 shrink-0" />
+          )}
+        </PageBanner>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="flex items-center gap-3 text-3xl font-extrabold text-slate-900">
+              {importantOnly ? <Starry className="h-12 w-12 sm:h-14 sm:w-14" /> : <Buddy className="h-14 w-12 sm:h-16 sm:w-14" />}
+              {title}
+            </h1>
+            <p className="mt-1 text-slate-500">{intro}</p>
+          </div>
         </div>
-        {audience === "mother" && !importantOnly ? (
-          <Link href="/mother/tasks/new" className={buttonClass}>
-            New task
-          </Link>
-        ) : null}
-      </div>
+      )}
       <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3">
         <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
-        <input className={inputClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-        <select className={selectClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
-          <option value="">All subjects</option>
-          {subjects.map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {subject.name}
-            </option>
-          ))}
-        </select>
-        <select className={selectClass} value={type} onChange={(event) => setType(event.target.value)}>
-          <option value="">Homework and classwork</option>
-          <option value="HOMEWORK">Homework</option>
-          <option value="CLASSWORK">Classwork</option>
-        </select>
-        <select className={selectClass} value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">Any status</option>
-          <option value="pending">Pending</option>
-          <option value="completed">Completed</option>
-        </select>
+        <DateField value={date} onChange={setDate} allowClear />
+        <MenuSelect
+          label="Subject"
+          value={subjectId}
+          onChange={setSubjectId}
+          options={[{ value: "", label: "All subjects" }, ...subjects.map((subject) => ({ value: subject.id, label: subject.name }))]}
+        />
+        <MenuSelect
+          label="Task type"
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "", label: "Homework and classwork" },
+            { value: "HOMEWORK", label: "Homework" },
+            { value: "CLASSWORK", label: "Classwork" },
+          ]}
+        />
+        <MenuSelect
+          label="Status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "", label: "Any status" },
+            { value: "pending", label: "Pending" },
+            { value: "completed", label: "Completed" },
+          ]}
+        />
         {importantOnly ? null : (
-          <select className={selectClass} value={important} onChange={(event) => setImportant(event.target.value)}>
-            <option value="">Any importance</option>
-            <option value="true">Important for exams</option>
-            <option value="false">Not marked important</option>
-          </select>
+          <MenuSelect
+            label="Importance"
+            value={important}
+            onChange={setImportant}
+            options={[
+              { value: "", label: "Any importance" },
+              { value: "true", label: "Important for exams" },
+              { value: "false", label: "Not marked important" },
+            ]}
+          />
         )}
       </div>
       <ErrorBanner message={error} />
@@ -152,8 +180,8 @@ export function TaskBrowser({
                   {task.isImportant ? "★ " : ""}
                   {task.title}
                 </Link>
-                <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : "bg-[#ffe4d4] text-[#b86a45]"}>
-                  {task.completion.isCompleted ? "Done" : "To do"}
+                <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : task.completion.startedAt ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#ffe4d4] text-[#b86a45]"}>
+                  {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
                 </Badge>
               </div>
               <p className="mt-2 text-sm font-bold text-slate-500">
@@ -162,21 +190,13 @@ export function TaskBrowser({
               <div className="mt-3">
                 <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
               </div>
-              <div className="mt-3">
-                {pendingDelete === task.id ? (
-                  <span className="flex flex-wrap gap-2">
-                    <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
-                      Yes, delete
-                    </button>
-                    <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
-                      Cancel
-                    </button>
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
-                    Delete
-                  </button>
-                )}
+              <div className="mt-3 flex gap-2">
+                <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                  <Pencil className="h-5 w-5" />
+                </Link>
+                <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
+                  <Trash2 className="h-5 w-5" />
+                </button>
               </div>
             </article>
           ))}
@@ -191,7 +211,7 @@ export function TaskBrowser({
                 <th className="px-4 py-3 font-bold">Date</th>
                 <th className="px-4 py-3 font-bold">Status</th>
                 <th className="px-4 py-3 font-bold">Completed</th>
-                <th className="px-4 py-3 font-bold">Delete</th>
+                <th className="px-4 py-3 font-bold">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -208,23 +228,17 @@ export function TaskBrowser({
                     <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
                   </td>
                   <td className="px-4 py-3">{formatLongDate(task.assignedDate)}</td>
-                  <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : "Pending"}</td>
+                  <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : task.completion.startedAt ? "Started" : "Pending"}</td>
                   <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
                   <td className="px-4 py-3">
-                    {pendingDelete === task.id ? (
-                      <span className="flex flex-wrap gap-2">
-                        <button type="button" disabled={deleting} onClick={() => removeTask(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white disabled:opacity-60">
-                          Yes, delete
-                        </button>
-                        <button type="button" onClick={() => setPendingDelete(null)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
-                          Cancel
-                        </button>
-                      </span>
-                    ) : (
-                      <button type="button" onClick={() => setPendingDelete(task.id)} className="rounded-full bg-[#243044] px-3 py-1.5 font-extrabold text-white">
-                        Delete
+                    <span className="flex gap-2">
+                      <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                        <Pencil className="h-5 w-5" />
+                      </Link>
+                      <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
+                        <Trash2 className="h-5 w-5" />
                       </button>
-                    )}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -233,6 +247,17 @@ export function TaskBrowser({
         </div>
         </>
       ) : null}
+      <ConfirmDialog
+        open={pendingTask != null}
+        title="Delete this task?"
+        body={pendingTask ? `“${pendingTask.title}” will be removed, including its pictures and PDFs.` : ""}
+        confirmLabel="Delete"
+        busy={deleting}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingTask) void removeTask(pendingTask.id);
+        }}
+      />
     </div>
   );
 }

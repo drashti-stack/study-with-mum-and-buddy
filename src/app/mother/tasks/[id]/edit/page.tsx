@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { EditTaskScreen } from "@/components/TaskForm";
+import { EditTaskScreen } from "@/components/tasks/TaskForm";
 
 export const instant = false;
 

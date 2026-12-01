@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { publicUser, requireUser } from "@/lib/auth";
-import { handleError } from "@/lib/errors";
+import { publicUser, requireUser } from "@/server/auth";
+import { handleError } from "@/server/errors";
 
 export async function GET() {
   try {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { APP_NAME } from "@/lib/brand";
 import { api, ApiClientError } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
-import { Booky, Buddy, Robot, Sprout, Starry } from "@/components/Characters";
+import { Booky, Buddy, Robot, Sprout, Starry } from "@/components/ui/Characters";
 import { ErrorBanner, Field, inputClass } from "@/components/ui";
 
 export default function LoginPage() {

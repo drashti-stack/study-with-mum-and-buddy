@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import type { Subject } from "@/lib/types";
-import { Badge, buttonClass, EmptyState, ErrorBanner, inputClass, Spinner, subjectTone } from "./ui";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Badge, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
 
 export function SubjectsManager() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -64,10 +66,7 @@ export function SubjectsManager() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">Subjects</h1>
-        <p className="mt-1 text-slate-500">Add a subject, or remove one you no longer need.</p>
-      </div>
+      <PageBanner title="Subjects" body="Add a subject, or remove one you no longer need." />
       <ErrorBanner message={error} />
       {message ? <p className="font-bold text-emerald-700">{message}</p> : null}
       <form onSubmit={add} className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm sm:flex-row">
@@ -83,6 +82,7 @@ export function SubjectsManager() {
           />
         </label>
         <button type="submit" disabled={busy} className={buttonClass}>
+          <Plus className="h-5 w-5" />
           Add subject
         </button>
       </form>
@@ -94,32 +94,37 @@ export function SubjectsManager() {
       <ul className="space-y-3">
         {subjects.map((subject) => {
           const count = subject.taskCount ?? 0;
-          const confirming = pending?.id === subject.id;
           return (
             <li key={subject.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm">
               <div className="flex items-center gap-3">
                 <Badge className={subjectTone(subject.name)}>{subject.name}</Badge>
                 <span className="text-sm font-bold text-slate-500">{count === 0 ? "No tasks" : count === 1 ? "1 task" : `${count} tasks`}</span>
               </div>
-              {confirming ? (
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => remove(subject)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white disabled:opacity-60">
-                    {count > 0 ? `Remove subject and ${count === 1 ? "its task" : `${count} tasks`}` : "Remove subject"}
-                  </button>
-                  <button type="button" onClick={() => setPending(null)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white">
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setPending(subject)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white">
-                  Remove
-                </button>
-              )}
+              <button type="button" onClick={() => setPending(subject)} className={iconButtonClass} aria-label={`Remove ${subject.name}`} title="Remove">
+                <Trash2 className="h-5 w-5" />
+              </button>
             </li>
           );
         })}
       </ul>
       ) : null}
+      <ConfirmDialog
+        open={pending != null}
+        title="Remove this subject?"
+        body={
+          pending
+            ? (pending.taskCount ?? 0) > 0
+              ? `${pending.name} and its ${(pending.taskCount ?? 0) === 1 ? "task" : `${pending.taskCount} tasks`} will be removed.`
+              : `${pending.name} will be removed.`
+            : ""
+        }
+        confirmLabel="Remove"
+        busy={busy}
+        onClose={() => setPending(null)}
+        onConfirm={() => {
+          if (pending) void remove(pending);
+        }}
+      />
     </div>
   );
 }

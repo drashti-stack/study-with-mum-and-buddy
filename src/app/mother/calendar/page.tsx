@@ -1,4 +1,4 @@
-import { CalendarView } from "@/components/CalendarView";
+import { CalendarView } from "@/components/calendar/CalendarView";
 
 export default function Page() {
   return <CalendarView audience="mother" />;

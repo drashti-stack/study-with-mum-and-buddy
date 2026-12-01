@@ -26,6 +26,7 @@ export type Attachment = {
 
 export type Completion = {
   isCompleted: boolean;
+  startedAt: string | null;
   completedAt: string | null;
   childId: string | null;
   childName: string | null;
@@ -118,6 +119,7 @@ export type CalendarDay = {
 export type TaskFilters = {
   q?: string;
   date?: string;
+  month?: string;
   subjectId?: string;
   type?: string;
   status?: string;

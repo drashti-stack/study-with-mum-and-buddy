@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
 import { formatDateTime } from "@/lib/dates";
 import type { AppNotification } from "@/lib/types";
-import { EmptyState, Spinner } from "./ui";
+import { buttonClass, EmptyState, PageBanner, Spinner } from "@/components/ui";
 
 export function NotificationsPage({ audience }: { audience: "mother" | "child" }) {
   const router = useRouter();
@@ -33,12 +33,20 @@ export function NotificationsPage({ audience }: { audience: "mother" | "child" }
   if (!notes) return <Spinner />;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold">Notifications</h1>
-        <button type="button" onClick={readAll} className="rounded-2xl bg-white px-4 py-2 font-bold shadow-sm">
-          Mark all read
-        </button>
-      </div>
+      {audience === "mother" ? (
+        <PageBanner title="Notifications" body="Homework, star work, and finished tasks land here.">
+          <button type="button" onClick={readAll} className={buttonClass}>
+            Mark all read
+          </button>
+        </PageBanner>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-extrabold">Notifications</h1>
+          <button type="button" onClick={readAll} className="rounded-2xl bg-white px-4 py-2 font-bold shadow-sm">
+            Mark all read
+          </button>
+        </div>
+      )}
       {notes.length === 0 ? <EmptyState title="All quiet" body="New homework, exam tasks, and completions will show up here." /> : null}
       <ul className="space-y-3">
         {notes.map((note) => (

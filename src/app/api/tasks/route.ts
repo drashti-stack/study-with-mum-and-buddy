@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMother, requireUser } from "@/lib/auth";
-import { ApiError, assertSameOrigin, handleError } from "@/lib/errors";
-import { createTask, listTasks } from "@/lib/tasks";
-import { storedUploadsSchema, taskSchema } from "@/lib/validators";
+import { requireMother, requireUser } from "@/server/auth";
+import { ApiError, assertSameOrigin, handleError } from "@/server/errors";
+import { createTask, listTasks } from "@/server/tasks";
+import { storedUploadsSchema, taskSchema } from "@/server/validators";
 import type { TaskFilters } from "@/lib/types";
 
 function filesFrom(form: FormData, key: string) {
@@ -29,6 +29,7 @@ export async function GET(request: Request) {
     const filters: TaskFilters = {
       q: url.searchParams.get("q")?.trim() || undefined,
       date: url.searchParams.get("date") || undefined,
+      month: url.searchParams.get("month") || undefined,
       subjectId: url.searchParams.get("subjectId") || undefined,
       type: url.searchParams.get("type") || undefined,
       status: url.searchParams.get("status") || undefined,

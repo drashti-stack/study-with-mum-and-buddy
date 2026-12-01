@@ -26,7 +26,7 @@ export const settingsSchema = z.object({
 });
 
 export const completeSchema = z.object({
-  action: z.enum(["complete", "reopen"]),
+  action: z.enum(["start", "complete", "reopen"]),
 });
 
 export const readNotificationSchema = z.object({

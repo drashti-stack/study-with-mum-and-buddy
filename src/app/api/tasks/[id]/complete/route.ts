@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireChild } from "@/lib/auth";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { setCompletion } from "@/lib/tasks";
-import { completeSchema } from "@/lib/validators";
+import { requireChild } from "@/server/auth";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { setCompletion } from "@/server/tasks";
+import { completeSchema } from "@/server/validators";
 
 type Context = { params: Promise<{ id: string }> };
 

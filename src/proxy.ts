@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifySession, SESSION_COOKIE } from "@/lib/session";
+import { verifySession, SESSION_COOKIE } from "@/server/session";
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

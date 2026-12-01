@@ -30,22 +30,30 @@ export function formatDateOnly(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-export function formatLongDate(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
+function numericDate(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
     year: "numeric",
-  }).format(new Date(`${iso}T12:00:00.000Z`));
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${pick("day")} ${pick("month")} ${pick("year")}`;
+}
+
+export function formatLongDate(iso: string) {
+  return numericDate(new Date(`${iso.slice(0, 10)}T12:00:00.000Z`), "UTC");
 }
 
 export function formatDateTime(iso: string) {
-  return new Intl.DateTimeFormat("en-IN", {
+  const date = new Date(iso);
+  const time = new Intl.DateTimeFormat("en-GB", {
     timeZone: APP_TIMEZONE,
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(iso));
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+  return `${numericDate(date, APP_TIMEZONE)}, ${time.toLowerCase()}`;
 }
 
 export function weekRange(today = todayISO()) {

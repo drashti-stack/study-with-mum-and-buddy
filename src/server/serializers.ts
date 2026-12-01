@@ -1,12 +1,12 @@
 import "server-only";
 import type { Attachment, Prisma, TaskCompletion } from "@prisma/client";
-import { formatDateOnly } from "./dates";
-import type { Task } from "./types";
+import { formatDateOnly } from "@/lib/dates";
+import type { Task } from "@/lib/types";
 
 const taskInclude = {
   subject: true,
   createdBy: { select: { id: true, name: true } },
-  attachments: { orderBy: { createdAt: "asc" as const } },
+  attachments: { orderBy: { createdAt: "asc" as const }, omit: { content: true } },
   completions: { include: { child: { select: { id: true, name: true } } } },
 } satisfies Prisma.TaskInclude;
 
@@ -14,7 +14,7 @@ export type TaskRecord = Prisma.TaskGetPayload<{ include: typeof taskInclude }>;
 
 export { taskInclude };
 
-export function serializeAttachment(attachment: Attachment) {
+export function serializeAttachment(attachment: Pick<Attachment, "id" | "fileName" | "fileType" | "kind" | "sizeBytes">) {
   return {
     id: attachment.id,
     fileName: attachment.fileName,
@@ -29,17 +29,19 @@ export function pickCompletion(completions: TaskRecord["completions"], childId: 
   const match = childId
     ? completions.find((item) => item.childId === childId)
     : completions.find((item) => item.isCompleted) ?? completions[0];
-  if (!match || !match.isCompleted) {
+  if (!match) {
     return {
       isCompleted: false,
+      startedAt: null,
       completedAt: null,
-      childId: match?.childId ?? null,
-      childName: match?.child.name ?? null,
+      childId: null,
+      childName: null,
     };
   }
   return {
-    isCompleted: true,
-    completedAt: match.completedAt?.toISOString() ?? null,
+    isCompleted: match.isCompleted,
+    startedAt: match.startedAt?.toISOString() ?? null,
+    completedAt: match.isCompleted ? match.completedAt?.toISOString() ?? null : null,
     childId: match.childId,
     childName: match.child.name,
   };

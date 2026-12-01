@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
-import { handleError } from "@/lib/errors";
-import { childHome, dashboardData } from "@/lib/tasks";
+import { requireUser } from "@/server/auth";
+import { handleError } from "@/server/errors";
+import { childHome, dashboardData } from "@/server/tasks";
 
 export async function GET() {
   try {

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Pencil, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import type { Task } from "@/lib/types";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TaskCard } from "./TaskCard";
-import { ErrorBanner, Spinner } from "./ui";
+import { ErrorBanner, iconButtonClass, Spinner } from "@/components/ui";
 
 export function TaskDetailScreen({ audience }: { audience: "mother" | "child" }) {
   const params = useParams<{ id: string }>();
@@ -21,6 +23,7 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
   const [canReopen, setCanReopen] = useState(false);
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     api<{ task: Task }>(`/api/tasks/${id}`)
@@ -34,6 +37,7 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
   }, [id, audience]);
 
   async function remove() {
+    setDeleting(true);
     setError("");
     try {
       await api(`/api/tasks/${id}`, { method: "DELETE" });
@@ -41,6 +45,7 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not delete this task");
+      setDeleting(false);
     }
   }
 
@@ -51,27 +56,25 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
     <div className="space-y-4">
       {audience === "mother" ? (
         <div className="flex flex-wrap gap-2">
-          <Link href={`/mother/tasks/${id}/edit`} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433]">
-            Edit
+          <Link href={`/mother/tasks/${id}/edit`} className={iconButtonClass} aria-label="Edit task" title="Edit">
+            <Pencil className="h-5 w-5" />
           </Link>
-          {confirming ? (
-            <>
-              <button type="button" onClick={remove} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
-                Confirm delete
-              </button>
-              <button type="button" onClick={() => setConfirming(false)} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
-                Cancel
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white shadow-sm">
-              Delete
-            </button>
-          )}
+          <button type="button" onClick={() => setConfirming(true)} className={iconButtonClass} aria-label="Delete task" title="Delete">
+            <Trash2 className="h-5 w-5" />
+          </button>
         </div>
       ) : null}
       <ErrorBanner message={task ? error : ""} />
       <TaskCard task={task} audience={audience} canReopen={canReopen} onChange={setTask} />
+      <ConfirmDialog
+        open={confirming}
+        title="Delete this task?"
+        body={`“${task.title}” will be removed, including its pictures and PDFs.`}
+        confirmLabel="Delete"
+        busy={deleting}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => void remove()}
+      />
     </div>
   );
 }

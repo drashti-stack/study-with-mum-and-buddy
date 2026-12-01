@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { prisma } from "@/lib/db";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { readNotificationSchema } from "@/lib/validators";
+import { requireMother } from "@/server/auth";
+import { prisma } from "@/server/db";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { readNotificationSchema } from "@/server/validators";
 
 export async function GET() {
   try {

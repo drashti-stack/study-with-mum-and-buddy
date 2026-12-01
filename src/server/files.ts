@@ -8,9 +8,13 @@ const BLOB_PREFIX = "vercel-blob:";
 export const LIMITS = {
   imageBytes: 5 * 1024 * 1024,
   pdfBytes: 10 * 1024 * 1024,
+  // Vercel rejects function request bodies over 4.5 MB. Direct uploads stay under that.
+  directBytes: 4 * 1024 * 1024,
   maxImages: 8,
   maxPdfs: 3,
 };
+
+const DB_FILE = "db";
 
 const MIME_EXT: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -69,6 +73,17 @@ export async function saveTaskFile(taskId: string, originalName: string, bytes: 
   const ext = MIME_EXT[mime];
   if (!ext) throw new ApiError(400, "That file type is not allowed");
   const filename = `${crypto.randomUUID()}${ext}`;
+  const meta: {
+    fileName: string;
+    fileType: string;
+    sizeBytes: number;
+    content: Uint8Array<ArrayBuffer> | null;
+  } = {
+    fileName: safeFileName(originalName),
+    fileType: mime,
+    sizeBytes: bytes.length,
+    content: null,
+  };
   if (blobEnabled()) {
     const { put } = await import("@vercel/blob");
     const blob = await put(path.posix.join("uploads", taskId, filename), bytes, {
@@ -76,23 +91,11 @@ export async function saveTaskFile(taskId: string, originalName: string, bytes: 
       contentType: mime,
       addRandomSuffix: false,
     });
-    return {
-      filePath: `${BLOB_PREFIX}${blob.pathname}`,
-      fileName: safeFileName(originalName),
-      fileType: mime,
-      sizeBytes: bytes.length,
-    };
+    return { ...meta, filePath: `${BLOB_PREFIX}${blob.pathname}` };
   }
-  const relative = path.posix.join("uploads", taskId, filename);
-  const full = resolveStored(relative);
-  await fs.mkdir(path.dirname(full), { recursive: true });
-  await fs.writeFile(full, bytes);
-  return {
-    filePath: relative,
-    fileName: safeFileName(originalName),
-    fileType: mime,
-    sizeBytes: bytes.length,
-  };
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return { ...meta, filePath: DB_FILE, content: copy };
 }
 
 export async function claimBlobUpload(input: { pathname: string; name: string; kind: "IMAGE" | "PDF" }) {
@@ -122,7 +125,12 @@ export async function claimBlobUpload(input: { pathname: string; name: string; k
   };
 }
 
+export function isDatabaseFile(filePath: string) {
+  return filePath === DB_FILE;
+}
+
 export async function readStoredBytes(filePath: string) {
+  if (isDatabaseFile(filePath)) return null;
   if (filePath.startsWith(BLOB_PREFIX)) {
     const { get } = await import("@vercel/blob");
     const result = await get(filePath.slice(BLOB_PREFIX.length), { access: "private" }).catch(() => null);
@@ -133,6 +141,7 @@ export async function readStoredBytes(filePath: string) {
 }
 
 export async function removeStored(relativePath: string) {
+  if (isDatabaseFile(relativePath)) return;
   if (relativePath.startsWith(BLOB_PREFIX)) {
     const { del } = await import("@vercel/blob");
     await del(relativePath.slice(BLOB_PREFIX.length)).catch(() => undefined);
@@ -142,7 +151,7 @@ export async function removeStored(relativePath: string) {
 }
 
 export async function removeTaskFolder(taskId: string) {
-  await fs.rm(resolveStored(path.posix.join("uploads", taskId)), { recursive: true, force: true });
+  await fs.rm(resolveStored(path.posix.join("uploads", taskId)), { recursive: true, force: true }).catch(() => undefined);
   if (!blobEnabled()) return;
   const { del, list } = await import("@vercel/blob");
   let cursor: string | undefined;
@@ -160,12 +169,18 @@ export function readUpload(file: File, expected: "image" | "pdf") {
     const mime = sniffMime(bytes);
     const isImage = mime?.startsWith("image/") ?? false;
     const isPdf = mime === "application/pdf";
+    const cap = blobEnabled()
+      ? expected === "image"
+        ? LIMITS.imageBytes
+        : LIMITS.pdfBytes
+      : LIMITS.directBytes;
+    const mb = cap / (1024 * 1024);
     if (expected === "image") {
       if (!isImage) throw new ApiError(400, `${file.name || "An image"} must be a JPG, PNG, WEBP, or GIF`);
-      if (bytes.length > LIMITS.imageBytes) throw new ApiError(400, "Each image must be 5 MB or smaller");
+      if (bytes.length > cap) throw new ApiError(400, `Each image must be ${mb} MB or smaller`);
     } else {
       if (!isPdf) throw new ApiError(400, `${file.name || "A document"} must be a PDF`);
-      if (bytes.length > LIMITS.pdfBytes) throw new ApiError(400, "Each PDF must be 10 MB or smaller");
+      if (bytes.length > cap) throw new ApiError(400, `Each PDF must be ${mb} MB or smaller`);
     }
     return { bytes, mime: mime!, name: file.name || (expected === "pdf" ? "document.pdf" : "image") };
   });

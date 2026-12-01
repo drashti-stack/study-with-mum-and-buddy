@@ -1,8 +1,8 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { ApiError, assertSameOrigin, handleError } from "@/lib/errors";
-import { blobEnabled } from "@/lib/files";
+import { requireMother } from "@/server/auth";
+import { ApiError, assertSameOrigin, handleError } from "@/server/errors";
+import { blobEnabled } from "@/server/files";
 
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
 

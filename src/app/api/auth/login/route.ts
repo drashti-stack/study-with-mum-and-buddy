@@ -1,9 +1,9 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { assertSameOrigin, handleError, ApiError } from "@/lib/errors";
-import { publicUser } from "@/lib/auth";
-import { SESSION_COOKIE, sessionCookie, signSession } from "@/lib/session";
+import { prisma } from "@/server/db";
+import { assertSameOrigin, handleError, ApiError } from "@/server/errors";
+import { publicUser } from "@/server/auth";
+import { SESSION_COOKIE, sessionCookie, signSession } from "@/server/session";
 
 export async function POST(request: Request) {
   try {

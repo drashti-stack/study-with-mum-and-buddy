@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMother, requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/db";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { settingsSchema } from "@/lib/validators";
+import { requireMother, requireUser } from "@/server/auth";
+import { prisma } from "@/server/db";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { settingsSchema } from "@/server/validators";
 
 async function settings() {
   return prisma.appSetting.upsert({

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { SESSION_COOKIE, sessionCookie } from "@/lib/session";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { SESSION_COOKIE, sessionCookie } from "@/server/session";
 
 export async function POST(request: Request) {
   try {

@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Clock3, Star } from "lucide-react";
+import { CheckCircle2, Clock3, Play, Star } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate } from "@/lib/dates";
 import type { Task } from "@/lib/types";
 import { ImageGallery, PdfList } from "./ImageGallery";
-import { SubjectMascot } from "./Characters";
-import { Badge, ErrorBanner, subjectTone } from "./ui";
+import { SubjectMascot } from "@/components/ui/Characters";
+import { Badge, ErrorBanner, subjectTone } from "@/components/ui";
 
 export function TaskCard({
   task,
@@ -27,7 +27,7 @@ export function TaskCard({
   const pdfs = task.attachments.filter((item) => item.kind === "PDF");
   const href = audience === "mother" ? `/mother/tasks/${task.id}` : `/child/tasks/${task.id}`;
 
-  async function update(action: "complete" | "reopen") {
+  async function update(action: "start" | "complete" | "reopen") {
     setBusy(true);
     setError("");
     try {
@@ -37,6 +37,17 @@ export function TaskCard({
       });
       onChange?.(data.task);
     } catch (err) {
+      if (err instanceof ApiClientError && err.status === 409) {
+        onChange?.({
+          ...task,
+          completion: {
+            ...task.completion,
+            isCompleted: true,
+            completedAt: task.completion.completedAt ?? new Date().toISOString(),
+          },
+        });
+        return;
+      }
       setError(err instanceof ApiClientError ? err.message : "Could not update this task");
     } finally {
       setBusy(false);
@@ -70,6 +81,10 @@ export function TaskCard({
           <Badge className="bg-[#d5f5ea] text-[#1f7a68]">
             <CheckCircle2 className="h-4 w-4" /> {audience === "child" ? "Done" : "Completed"}
           </Badge>
+        ) : task.completion.startedAt ? (
+          <Badge className="bg-[#d7ebff] text-[#2f6fa8]">
+            <Play className="h-4 w-4" /> Started
+          </Badge>
         ) : (
           <Badge className="bg-[#ffe4d4] text-[#b86a45]">
             <Clock3 className="h-4 w-4" /> {audience === "child" ? "To do" : "Pending"}
@@ -92,14 +107,24 @@ export function TaskCard({
       <ErrorBanner message={error} />
       {audience === "child" ? (
         <div className="mt-4">
-          {!task.completion.isCompleted ? (
+          {!task.completion.isCompleted && !task.completion.startedAt ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => update("start")}
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2f6fa8] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#245a8a] disabled:opacity-60"
+            >
+              <Play className="h-6 w-6" />
+              {busy ? "Saving..." : "Start"}
+            </button>
+          ) : !task.completion.isCompleted ? (
             <button
               type="button"
               disabled={busy}
               onClick={() => update("complete")}
               className="w-full rounded-full bg-[#243044] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60"
             >
-              {busy ? "Saving..." : "All done!"}
+              {busy ? "Saving..." : "Done"}
             </button>
           ) : canReopen ? (
             <button

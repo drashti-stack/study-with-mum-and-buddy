@@ -1,4 +1,4 @@
-import { SettingsForm } from "@/components/SettingsForm";
+import { SettingsForm } from "@/components/settings/SettingsForm";
 
 export default function Page() {
   return <SettingsForm />;

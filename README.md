@@ -25,7 +25,7 @@ Use the same Supabase values on this machine and on Vercel. The names include th
 - `STORAGE_POSTGRES_URL_NON_POOLING` is the **session pooler** string, port `5432`, with `sslmode=require`. Migrations use this URL. Use the session pooler, not `db.<project-ref>.supabase.co`, so Vercel can reach the database over IPv4.
 - `NEXT_PUBLIC_STORAGE_SUPABASE_URL` is the project URL, and `NEXT_PUBLIC_STORAGE_SUPABASE_ANON_KEY` is the anon key.
 
-Leave `BLOB_READ_WRITE_TOKEN` unset so pictures and PDFs stay in `storage/uploads`.
+Leave `BLOB_READ_WRITE_TOKEN` unset. Pictures and PDFs are stored in Postgres, so uploads work on Vercel. Each file must be 4 MB or smaller.
 
 3. Create the tables and sample family:
 
@@ -53,7 +53,7 @@ Re-running the seed replaces the sample tasks and both accounts.
 2. The Supabase integration already provides `STORAGE_POSTGRES_PRISMA_URL`, `STORAGE_POSTGRES_URL_NON_POOLING`, `NEXT_PUBLIC_STORAGE_SUPABASE_URL`, and `NEXT_PUBLIC_STORAGE_SUPABASE_ANON_KEY`. Prisma uses the first two.
 3. Add `AUTH_SECRET` as a long random string. Add `NEXT_PUBLIC_APP_TIMEZONE` as `Asia/Kolkata`.
 4. Remove `DATABASE_URL` and `DIRECT_URL`. Those are the earlier database values, and this project does not read them.
-5. Create a Vercel Blob store and set `BLOB_READ_WRITE_TOKEN` when you want picture and PDF uploads on Vercel. Without it, uploads stay on local disk and cannot be kept on Vercel.
+5. Picture and PDF uploads are saved in Postgres. A Vercel Blob store is optional: set `BLOB_READ_WRITE_TOKEN` only if you need files larger than 4 MB.
 6. Deploy the project. The build runs `prisma generate`, `prisma migrate deploy`, and `next build`.
 7. Seed the family once from your computer. `.env` needs the same two Postgres URLs:
 

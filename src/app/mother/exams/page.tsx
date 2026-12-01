@@ -1,4 +1,4 @@
-import { TaskBrowser } from "@/components/TaskBrowser";
+import { TaskBrowser } from "@/components/tasks/TaskBrowser";
 
 export default function Page() {
   return (

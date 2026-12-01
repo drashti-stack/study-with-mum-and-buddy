@@ -39,6 +39,29 @@ export function ErrorBanner({ message }: { message: string }) {
   );
 }
 
+export function PageBanner({
+  kicker = "Parent desk",
+  title,
+  body,
+  children,
+}: {
+  kicker?: string;
+  title: string;
+  body?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)] sm:p-6">
+      <div className="min-w-0">
+        <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{kicker}</p>
+        <h1 className="mt-3 text-3xl font-extrabold text-[#243044]">{title}</h1>
+        {body ? <p className="mt-1 max-w-xl font-bold text-[#5c6574]">{body}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
@@ -66,19 +89,19 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="block space-y-1.5">
+    <div className="block space-y-1.5">
       <span className="text-sm font-bold text-slate-700">{label}</span>
       {children}
       {error ? <span className="block text-sm font-semibold text-rose-600">{error}</span> : null}
-    </label>
+    </div>
   );
 }
 
 export const inputClass =
   "w-full max-w-full rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-base text-[#3c4454] outline-none ring-[#d7ebff] focus:border-[#8ebff0] focus:ring-4";
 
-export const selectClass =
-  "w-full max-w-full appearance-none rounded-2xl border border-[#d7cbb8] bg-[#fffdf8] bg-[length:1.15rem] bg-[position:right_1rem_center] bg-no-repeat px-4 py-3 pr-12 text-base font-bold text-[#243044] shadow-sm outline-none ring-[#e7e1d8] focus:border-[#243044] focus:ring-4 bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2020%2020%27%20fill=%27none%27%20stroke=%27%23243044%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%207.5%2010%2012.5%2015%207.5%27/%3E%3C/svg%3E')]";
-
 export const buttonClass =
-  "inline-flex items-center justify-center rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";
+
+export const iconButtonClass =
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#243044] text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";

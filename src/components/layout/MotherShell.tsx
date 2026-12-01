@@ -1,0 +1,143 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Bell,
+  CalendarDays,
+  ChartColumn,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Star,
+  X,
+} from "lucide-react";
+import { APP_NAME } from "@/lib/brand";
+import { api } from "@/lib/client";
+import type { AppNotification, SessionUser } from "@/lib/types";
+import { Buddy } from "@/components/ui/Characters";
+
+const links = [
+  { href: "/mother", label: "Dashboard", icon: LayoutDashboard, tint: "bg-[#d7ebff] text-[#2f6fa8]" },
+  { href: "/mother/tasks", label: "Tasks", icon: ClipboardList, tint: "bg-[#fff1c2] text-[#8a6a12]" },
+  { href: "/mother/exams", label: "Exam preparation", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45]" },
+  { href: "/mother/calendar", label: "Calendar", icon: CalendarDays, tint: "bg-[#d5f5ea] text-[#1f7a68]" },
+  { href: "/mother/progress", label: "Progress", icon: ChartColumn, tint: "bg-[#ece4ff] text-[#6d56b0]" },
+  { href: "/mother/notifications", label: "Notifications", icon: Bell, tint: "bg-[#ffd6e0] text-[#9a3458]" },
+  { href: "/mother/settings", label: "Settings", icon: Settings, tint: "bg-[#e7f3ff] text-[#2f6fa8]" },
+];
+
+export function MotherShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [notes, setNotes] = useState<AppNotification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [showNotes, setShowNotes] = useState(false);
+
+  useEffect(() => {
+    api<{ user: SessionUser }>("/api/auth/me").then((data) => setUser(data.user)).catch(() => undefined);
+    api<{ notifications: AppNotification[]; unreadCount: number }>("/api/notifications")
+      .then((data) => {
+        setNotes(data.notifications);
+        setUnread(data.unreadCount);
+      })
+      .catch(() => undefined);
+  }, [pathname]);
+
+  async function logout() {
+    await api("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  async function openNote(note: AppNotification) {
+    if (!note.readAt) {
+      await api("/api/notifications", { method: "POST", body: JSON.stringify({ id: note.id }) });
+      setUnread((count) => Math.max(0, count - 1));
+    }
+    setShowNotes(false);
+    if (note.taskId) router.push(`/mother/tasks/${note.taskId}`);
+  }
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454]">
+      <div className="pointer-events-none absolute -left-16 top-16 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
+      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
+      <div className="pointer-events-none absolute bottom-8 right-10 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />
+      <div className="pointer-events-none absolute bottom-24 left-80 h-28 w-28 rounded-full bg-[#c8f6e4]/80" />
+      <aside className={`fixed inset-y-3 left-3 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[2rem] bg-white/95 p-4 text-[#3c4454] shadow-[0_16px_40px_rgba(120,100,70,0.12)] transition-transform lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-[110%]"}`}>
+        <div className="flex items-center gap-3 px-2 py-3">
+          <Buddy className="h-16 w-14 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
+            <p className="truncate text-base font-extrabold">{user?.name ?? "Parent desk"}</p>
+          </div>
+        </div>
+        <nav className="mt-2 flex-1 space-y-1">
+          {links.map((link) => {
+            const active = link.href === "/mother" ? pathname === "/mother" : pathname === link.href || pathname.startsWith(`${link.href}/`);
+            const Icon = link.icon;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 rounded-2xl px-3 py-3 font-extrabold ${active ? link.tint : "text-[#8b93a1] hover:bg-[#fff8ee]"}`}
+              >
+                <Icon className="h-5 w-5" />
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <button type="button" onClick={logout} className="mt-3 flex items-center gap-3 rounded-2xl px-3 py-3 font-extrabold text-[#8b93a1] hover:bg-[#fff8ee]" aria-label="Log out">
+          <LogOut className="h-5 w-5" />
+          Log out
+        </button>
+      </aside>
+      {open ? <button className="fixed inset-0 z-30 bg-[#243044]/30 lg:hidden" aria-label="Close menu" onClick={() => setOpen(false)} /> : null}
+      <div className="relative z-10 lg:pl-80">
+        <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" className="shrink-0 rounded-full bg-white p-3 shadow-sm lg:hidden" onClick={() => setOpen((value) => !value)} aria-label="Menu">
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
+              <p className="truncate text-lg font-extrabold">{user ? `Hello, ${user.name}` : "Hello"}</p>
+            </div>
+          </div>
+          <div className="relative flex items-center gap-2">
+            <button type="button" className="relative rounded-full bg-white p-3 shadow-sm" onClick={() => setShowNotes((value) => !value)} aria-label="Notifications">
+              <Bell className="h-5 w-5" />
+              {unread > 0 ? <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#e36b8a]" /> : null}
+            </button>
+            <button type="button" onClick={logout} className="rounded-full bg-white p-3 shadow-sm lg:hidden" aria-label="Log out">
+              <LogOut className="h-5 w-5" />
+            </button>
+            {showNotes ? (
+              <div className="fixed inset-x-4 top-20 z-30 max-h-[70vh] overflow-y-auto rounded-[1.5rem] bg-white p-3 shadow-[0_18px_40px_rgba(36,48,68,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:w-80">
+                {notes.length === 0 ? <p className="px-2 py-4 text-sm font-bold text-[#8b93a1]">No notifications yet.</p> : null}
+                {notes.slice(0, 6).map((note) => (
+                  <button key={note.id} type="button" onClick={() => openNote(note)} className="block w-full rounded-2xl px-3 py-2 text-left hover:bg-[#fff8ee]">
+                    <p className="font-extrabold">{note.title}</p>
+                    <p className="text-sm font-bold text-[#5c6574]">{note.body}</p>
+                  </button>
+                ))}
+                <Link href="/mother/notifications" className="mt-2 block text-center text-sm font-extrabold text-[#2f6fa8]" onClick={() => setShowNotes(false)}>
+                  See all
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        </header>
+        <main className="mx-auto max-w-6xl px-4 pb-10 md:px-8">{children}</main>
+      </div>
+    </div>
+  );
+}

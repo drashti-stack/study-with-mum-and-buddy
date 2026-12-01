@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { handleError } from "@/lib/errors";
-import { blobEnabled } from "@/lib/files";
+import { requireMother } from "@/server/auth";
+import { handleError } from "@/server/errors";
+import { blobEnabled } from "@/server/files";
 
 export async function GET() {
   try {

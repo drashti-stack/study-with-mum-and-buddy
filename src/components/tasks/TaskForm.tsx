@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Trash2 } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { api, ApiClientError } from "@/lib/client";
 import { todayISO } from "@/lib/dates";
 import type { Subject, Task, TaskType } from "@/lib/types";
-import { buttonClass, ErrorBanner, Field, inputClass, selectClass } from "./ui";
+import { MenuSelect } from "@/components/ui/MenuSelect";
+import { DateField } from "@/components/ui/DateField";
+import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner } from "@/components/ui";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -16,6 +19,16 @@ function uploadPath(name: string) {
 }
 
 type Preview = { file: File; url: string };
+
+export function NewTaskScreen() {
+  const draft = useSearchParams().get("n") ?? "new";
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <PageBanner title="New task" body="Give it a name, a day, and any pictures or notes." />
+      <TaskForm key={draft} />
+    </div>
+  );
+}
 
 export function EditTaskScreen() {
   const params = useParams<{ id: string }>();
@@ -53,6 +66,8 @@ export function TaskForm({ task }: { task?: Task }) {
   const [saving, setSaving] = useState(false);
   const [useBlob, setUseBlob] = useState(false);
   const [uploadReady, setUploadReady] = useState(false);
+  const [fileEpoch, setFileEpoch] = useState(0);
+  const subjectsRef = useRef<Subject[]>([]);
 
   useEffect(() => {
     api<{ subjects: Subject[] }>("/api/subjects")
@@ -66,6 +81,29 @@ export function TaskForm({ task }: { task?: Task }) {
       .catch(() => setUseBlob(false))
       .finally(() => setUploadReady(true));
   }, []);
+
+  useEffect(() => {
+    subjectsRef.current = subjects;
+  }, [subjects]);
+
+  useEffect(() => {
+    if (task) return;
+    setTitle("");
+    setDescription("");
+    setType("HOMEWORK");
+    setSubjectId(subjectsRef.current[0]?.id ?? "");
+    setAssignedDate(todayISO());
+    setIsImportant(false);
+    setImages((current) => {
+      current.forEach((image) => URL.revokeObjectURL(image.url));
+      return [];
+    });
+    setPdfs([]);
+    setRemoved([]);
+    setFields({});
+    setError("");
+    setFileEpoch((value) => value + 1);
+  }, [task]);
 
   const previews = useRef<Preview[]>([]);
   useEffect(() => {
@@ -89,8 +127,9 @@ export function TaskForm({ task }: { task?: Task }) {
         problems.push(`${file.name} is not a JPG, PNG, WEBP, or GIF`);
         continue;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        problems.push(`${file.name} is larger than 5 MB`);
+      const imageLimit = useBlob ? 5 * 1024 * 1024 : 4 * 1024 * 1024;
+      if (file.size > imageLimit) {
+        problems.push(`${file.name} is larger than ${useBlob ? 5 : 4} MB`);
         continue;
       }
       next.push({ file, url: URL.createObjectURL(file) });
@@ -113,8 +152,9 @@ export function TaskForm({ task }: { task?: Task }) {
         setError(`${file.name} must be a PDF`);
         return;
       }
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`${file.name} is larger than 10 MB`);
+      const pdfLimit = useBlob ? 10 * 1024 * 1024 : 4 * 1024 * 1024;
+      if (file.size > pdfLimit) {
+        setError(`${file.name} is larger than ${useBlob ? 10 : 4} MB`);
         return;
       }
       next.push(file);
@@ -203,30 +243,35 @@ export function TaskForm({ task }: { task?: Task }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5 rounded-3xl bg-white p-5 shadow-sm md:p-6">
+    <form onSubmit={onSubmit} autoComplete="off" className="space-y-5 rounded-[2rem] bg-white p-5 shadow-[0_16px_40px_rgba(90,140,190,0.1)] md:p-6">
       <ErrorBanner message={error} />
       <Field label="Task title" error={fields.title}>
-        <input className={inputClass} value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={160} />
+        <input className={inputClass} value={title} autoComplete="off" onChange={(event) => setTitle(event.target.value)} required maxLength={160} />
       </Field>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Task type" error={fields.type}>
-          <select className={selectClass} value={type} onChange={(event) => setType(event.target.value as TaskType)}>
-            <option value="HOMEWORK">Homework</option>
-            <option value="CLASSWORK">Classwork</option>
-          </select>
+          <MenuSelect
+            label="Task type"
+            value={type}
+            onChange={(value) => setType(value as TaskType)}
+            options={[
+              { value: "HOMEWORK", label: "Homework" },
+              { value: "CLASSWORK", label: "Classwork" },
+            ]}
+          />
         </Field>
         <Field label="Subject" error={fields.subjectId}>
-          <select className={selectClass} value={subjectId} onChange={(event) => setSubjectId(event.target.value)}>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
+          <MenuSelect
+            label="Subject"
+            value={subjectId}
+            onChange={setSubjectId}
+            placeholder="Choose a subject"
+            options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
+          />
         </Field>
       </div>
       <Field label="Assigned date" error={fields.assignedDate}>
-        <input className={inputClass} type="date" value={assignedDate} onChange={(event) => setAssignedDate(event.target.value)} required />
+        <DateField value={assignedDate} onChange={setAssignedDate} required />
       </Field>
       <Field label="Notes / instructions" error={fields.description}>
         <textarea className={`${inputClass} min-h-36`} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={8000} />
@@ -237,10 +282,10 @@ export function TaskForm({ task }: { task?: Task }) {
       </label>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Images">
-          <input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={(event) => addImages(event.target.files)} />
+          <input key={`images-${fileEpoch}`} className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={!uploadReady} onChange={(event) => addImages(event.target.files)} />
         </Field>
         <Field label="PDF documents">
-          <input className={inputClass} type="file" accept="application/pdf" multiple onChange={(event) => addPdfs(event.target.files)} />
+          <input key={`pdfs-${fileEpoch}`} className={inputClass} type="file" accept="application/pdf" multiple disabled={!uploadReady} onChange={(event) => addPdfs(event.target.files)} />
         </Field>
       </div>
       {existing.length > 0 ? (
@@ -255,8 +300,8 @@ export function TaskForm({ task }: { task?: Task }) {
                 ) : (
                   <p className="truncate px-1 py-6 text-center text-sm font-bold">{item.fileName}</p>
                 )}
-                <button type="button" className="mt-2 w-full text-sm font-bold text-rose-600" onClick={() => setRemoved((ids) => [...ids, item.id])}>
-                  Remove
+                <button type="button" className={`${iconButtonClass} mt-2`} aria-label={`Remove ${item.fileName}`} title="Remove" onClick={() => setRemoved((ids) => [...ids, item.id])}>
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
@@ -271,13 +316,15 @@ export function TaskForm({ task }: { task?: Task }) {
               <img src={image.url} alt={image.file.name} className="aspect-video w-full rounded-xl object-cover" />
               <button
                 type="button"
-                className="mt-2 w-full text-sm font-bold text-rose-600"
+                className={`${iconButtonClass} mt-2`}
+                aria-label={`Remove ${image.file.name}`}
+                title="Remove"
                 onClick={() => {
                   URL.revokeObjectURL(image.url);
                   setImages((current) => current.filter((item) => item.url !== image.url));
                 }}
               >
-                Remove
+                <Trash2 className="h-4 w-4" />
               </button>
             </div>
           ))}
@@ -288,8 +335,8 @@ export function TaskForm({ task }: { task?: Task }) {
           {pdfs.map((pdf) => (
             <li key={`${pdf.name}-${pdf.size}`} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-2">
               <span className="min-w-0 truncate">{pdf.name}</span>
-              <button type="button" className="text-rose-600" onClick={() => setPdfs((current) => current.filter((item) => item !== pdf))}>
-                Remove
+              <button type="button" className={iconButtonClass} aria-label={`Remove ${pdf.name}`} title="Remove" onClick={() => setPdfs((current) => current.filter((item) => item !== pdf))}>
+                <Trash2 className="h-4 w-4" />
               </button>
             </li>
           ))}

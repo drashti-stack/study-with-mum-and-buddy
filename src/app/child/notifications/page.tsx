@@ -1,4 +1,4 @@
-import { NotificationsPage } from "@/components/NotificationsPage";
+import { NotificationsPage } from "@/components/notifications/NotificationsPage";
 
 export default function Page() {
   return <NotificationsPage audience="child" />;

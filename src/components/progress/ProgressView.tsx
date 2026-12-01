@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api } from "@/lib/client";
 import { formatLongDate } from "@/lib/dates";
 import type { ProgressReport } from "@/lib/types";
-import { ErrorBanner, ProgressBar, Spinner } from "./ui";
+import { ErrorBanner, PageBanner, ProgressBar, Spinner } from "@/components/ui";
 
 export function ProgressView({ audience }: { audience: "mother" | "child" }) {
   const [report, setReport] = useState<ProgressReport | null>(null);
@@ -21,26 +21,30 @@ export function ProgressView({ audience }: { audience: "mother" | "child" }) {
   if (!report) return <Spinner label="Loading progress" />;
 
   const cards = [
-    ["Assigned", report.totals.assigned],
-    ["Completed", report.totals.completed],
-    ["Pending", report.totals.pending],
-    ["Today", `${report.today.percent}%`],
-    ["This week", `${report.week.percent}%`],
+    ["Assigned", report.totals.assigned, "bg-[#d7ebff] text-[#1d4f86]"],
+    ["Completed", report.totals.completed, "bg-[#d8f3c8] text-[#3d6b24]"],
+    ["Pending", report.totals.pending, "bg-[#ffe4d4] text-[#9a4e2d]"],
+    ["Today", `${report.today.percent}%`, "bg-[#fff1c2] text-[#8a6a12]"],
+    ["This week", `${report.week.percent}%`, "bg-[#ece4ff] text-[#6d56b0]"],
   ] as const;
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-900">{audience === "child" ? "My progress" : "Progress"}</h1>
-        <p className="text-slate-500">
-          Week of {formatLongDate(report.week.start)} to {formatLongDate(report.week.end)}
-        </p>
-      </div>
+      {audience === "mother" ? (
+        <PageBanner title="Progress" body={`Week of ${formatLongDate(report.week.start)} to ${formatLongDate(report.week.end)}`} />
+      ) : (
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900">My progress</h1>
+          <p className="text-slate-500">
+            Week of {formatLongDate(report.week.start)} to {formatLongDate(report.week.end)}
+          </p>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {cards.map(([label, value]) => (
-          <div key={label} className="rounded-3xl bg-white p-4 shadow-sm">
-            <p className="text-sm font-bold text-slate-500">{label}</p>
-            <p className="mt-2 text-3xl font-extrabold text-slate-900">{value}</p>
+        {cards.map(([label, value, tone]) => (
+          <div key={label} className={`rounded-3xl p-4 shadow-sm ${audience === "mother" ? tone : "bg-white"}`}>
+            <p className={`text-sm font-extrabold ${audience === "mother" ? "opacity-80" : "font-bold text-slate-500"}`}>{label}</p>
+            <p className="mt-2 text-3xl font-extrabold">{value}</p>
           </div>
         ))}
       </div>
@@ -58,7 +62,7 @@ export function ProgressView({ audience }: { audience: "mother" | "child" }) {
         <div className="h-80 rounded-3xl bg-white p-4 shadow-sm">
           <h2 className="mb-3 font-extrabold">This week</h2>
           <ResponsiveContainer width="100%" height="85%">
-            <BarChart data={report.week.days.map((day) => ({ ...day, label: day.date.slice(8) }))}>
+            <BarChart data={report.week.days.map((day) => ({ ...day, label: formatLongDate(day.date) }))}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="label" />
               <YAxis allowDecimals={false} />

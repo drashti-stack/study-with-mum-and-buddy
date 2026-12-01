@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
-import { buttonClass, ErrorBanner } from "./ui";
+import { buttonClass, ErrorBanner, PageBanner } from "@/components/ui";
 
 export function SettingsForm() {
   const [allowed, setAllowed] = useState(false);
@@ -34,7 +34,7 @@ export function SettingsForm() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-3xl font-extrabold">Settings</h1>
+      <PageBanner title="Settings" body="Choose what Kahaan can change after a task is finished." />
       <ErrorBanner message={error} />
       <label className="flex items-start gap-3 rounded-3xl bg-white p-5 shadow-sm">
         <input type="checkbox" className="mt-1 h-5 w-5" checked={allowed} disabled={!ready} onChange={(event) => save(event.target.checked)} />

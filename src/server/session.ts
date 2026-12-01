@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { SessionUser } from "./types";
+import type { SessionUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "mlh_session";
 

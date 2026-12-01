@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMother, requireUser } from "@/lib/auth";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { createSubject, listSubjects } from "@/lib/subjects";
-import { subjectSchema } from "@/lib/validators";
+import { requireMother, requireUser } from "@/server/auth";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { createSubject, listSubjects } from "@/server/subjects";
+import { subjectSchema } from "@/server/validators";
 
 export async function GET() {
   try {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { handleError } from "@/lib/errors";
-import { calendarMonth } from "@/lib/tasks";
+import { requireMother } from "@/server/auth";
+import { handleError } from "@/server/errors";
+import { calendarMonth } from "@/server/tasks";
 import { currentMonth } from "@/lib/dates";
 
 export async function GET(request: Request) {

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { TaskDetailScreen } from "@/components/TaskDetail";
+import { TaskDetailScreen } from "@/components/tasks/TaskDetail";
 
 export const instant = false;
 

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { ApiError, assertSameOrigin, handleError } from "@/lib/errors";
-import { addAttachments } from "@/lib/tasks";
-import { storedUploadsSchema } from "@/lib/validators";
+import { requireMother } from "@/server/auth";
+import { ApiError, assertSameOrigin, handleError } from "@/server/errors";
+import { addAttachments } from "@/server/tasks";
+import { storedUploadsSchema } from "@/server/validators";
 
 type Context = { params: Promise<{ id: string }> };
 

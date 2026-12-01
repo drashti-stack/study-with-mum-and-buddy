@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireMother } from "@/lib/auth";
-import { assertSameOrigin, handleError } from "@/lib/errors";
-import { deleteAttachment } from "@/lib/tasks";
+import { requireMother } from "@/server/auth";
+import { assertSameOrigin, handleError } from "@/server/errors";
+import { deleteAttachment } from "@/server/tasks";
 
 type Context = { params: Promise<{ id: string; attachmentId: string }> };
 

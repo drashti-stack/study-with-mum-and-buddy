@@ -1,11 +1,11 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { addDays, eachDate, formatDateOnly, monthBounds, parseDateOnly, percent, todayISO, weekRange } from "./dates";
+import { addDays, eachDate, formatDateOnly, monthBounds, parseDateOnly, percent, todayISO, weekRange } from "@/lib/dates";
 import { ApiError } from "./errors";
 import { LIMITS, claimBlobUpload, readUpload, removeStored, removeTaskFolder, saveTaskFile } from "./files";
 import { isTaskCompleted, serializeTask, taskInclude, type TaskRecord } from "./serializers";
-import type { CalendarDay, ProgressReport, TaskFilters } from "./types";
+import type { CalendarDay, ProgressReport, TaskFilters } from "@/lib/types";
 
 async function student() {
   const child = await prisma.user.findFirst({
@@ -28,6 +28,15 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
       { description: { contains: filters.q, mode: "insensitive" } },
     ];
   }
+  if (filters.month && !filters.date) {
+    let bounds: { start: string; end: string };
+    try {
+      bounds = monthBounds(filters.month);
+    } catch {
+      throw new ApiError(400, "Choose a valid month");
+    }
+    where.assignedDate = { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) };
+  }
   if (filters.date) where.assignedDate = parseDateOnly(filters.date);
   if (filters.subjectId) where.subjectId = filters.subjectId;
   if (filters.type === "HOMEWORK" || filters.type === "CLASSWORK") where.type = filters.type;
@@ -47,7 +56,7 @@ export async function listTasks(filters: TaskFilters) {
   const tasks = await prisma.task.findMany({
     where: taskWhere(filters, childId),
     include: taskInclude,
-    orderBy: [{ assignedDate: "desc" }, { createdAt: "desc" }],
+    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, { createdAt: "asc" }] : [{ assignedDate: "desc" }, { createdAt: "desc" }],
     take: 500,
   });
   return {
@@ -261,11 +270,31 @@ export async function deleteTask(id: string) {
   await removeTaskFolder(id);
 }
 
-export async function setCompletion(taskId: string, childId: string, action: "complete" | "reopen") {
+export async function setCompletion(taskId: string, childId: string, action: "start" | "complete" | "reopen") {
   const task = await prisma.task.findUnique({ where: { id: taskId } });
   if (!task) throw new ApiError(404, "Task not found");
   const child = await prisma.user.findFirst({ where: { id: childId, role: "CHILD" } });
   if (!child) throw new ApiError(403, "Only a student can do that");
+
+  if (action === "start") {
+    const existing = await prisma.taskCompletion.findUnique({
+      where: { taskId_childId: { taskId, childId } },
+    });
+    if (existing?.isCompleted) throw new ApiError(409, "This task is already completed");
+    if (existing?.startedAt) return getTask(taskId);
+    const startedAt = new Date();
+    if (existing) {
+      await prisma.taskCompletion.update({
+        where: { id: existing.id },
+        data: { startedAt, isCompleted: false, completedAt: null },
+      });
+    } else {
+      await prisma.taskCompletion.create({
+        data: { taskId, childId, isCompleted: false, startedAt, completedAt: null },
+      });
+    }
+    return getTask(taskId);
+  }
 
   if (action === "reopen") {
     const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });

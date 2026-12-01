@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ChildShell } from "@/components/ChildShell";
+import { ChildShell } from "@/components/layout/ChildShell";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,5 +1,4 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import zlib from "node:zlib";
 import bcrypt from "bcryptjs";
 import { PrismaClient, type TaskType } from "@prisma/client";
@@ -93,14 +92,6 @@ function addDays(iso: string, days: number) {
   return date.toISOString().slice(0, 10);
 }
 
-async function storeFile(taskId: string, filename: string, bytes: Buffer) {
-  const relative = path.posix.join("uploads", taskId, filename);
-  const full = path.join(process.cwd(), "storage", relative);
-  await fs.mkdir(path.dirname(full), { recursive: true });
-  await fs.writeFile(full, bytes);
-  return relative;
-}
-
 async function main() {
   await prisma.notification.deleteMany();
   await prisma.taskCompletion.deleteMany();
@@ -109,7 +100,7 @@ async function main() {
   await prisma.subject.deleteMany();
   await prisma.user.deleteMany();
   await prisma.appSetting.deleteMany();
-  await fs.rm(path.join(process.cwd(), "storage", "uploads"), { recursive: true, force: true });
+  await fs.rm(`${process.cwd()}/storage/uploads`, { recursive: true, force: true });
 
   const password = await bcrypt.hash("Mother123!", 10);
   const childPassword = await bcrypt.hash("Child123!", 10);
@@ -214,29 +205,29 @@ async function main() {
     });
     for (const image of sample.images ?? []) {
       const bytes = patternPng(640, 420, image.colors);
-      const relative = await storeFile(task.id, image.name, bytes);
       await prisma.attachment.create({
         data: {
           taskId: task.id,
-          filePath: relative,
+          filePath: "db",
           fileName: image.name,
           fileType: "image/png",
           kind: "IMAGE",
           sizeBytes: bytes.length,
+          content: bytes,
         },
       });
     }
     if (sample.pdf) {
       const bytes = simplePdf(sample.pdf);
-      const relative = await storeFile(task.id, "notes.pdf", bytes);
       await prisma.attachment.create({
         data: {
           taskId: task.id,
-          filePath: relative,
+          filePath: "db",
           fileName: "notes.pdf",
           fileType: "application/pdf",
           kind: "PDF",
           sizeBytes: bytes.length,
+          content: bytes,
         },
       });
     }

@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { formatLongDate, todayISO } from "@/lib/dates";
 import type { DashboardData, Task } from "@/lib/types";
-import { Buddy, Starry } from "./Characters";
-import { TaskCard } from "./TaskCard";
-import { ErrorBanner, ProgressBar, Spinner } from "./ui";
+import { Buddy, Starry } from "@/components/ui/Characters";
+import { TaskCard } from "@/components/tasks/TaskCard";
+import { ErrorBanner, PageBanner, ProgressBar, Spinner } from "@/components/ui";
 
 type ChildHome = {
   name: string;
@@ -49,11 +49,9 @@ export function MotherDashboard() {
 
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff6ea] to-[#ffe4d4] p-6 shadow-[0_16px_40px_rgba(90,140,190,0.16)]">
-        <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">Parent desk</p>
-        <h1 className="mt-3 text-3xl font-extrabold text-[#243044]">Dashboard</h1>
-        <p className="mt-1 font-bold text-[#5c6574]">Today is {formatLongDate(todayISO())}.</p>
-      </section>
+      <PageBanner title="Dashboard" body={`Today is ${formatLongDate(todayISO())}.`}>
+        <Buddy className="h-24 w-20 shrink-0" />
+      </PageBanner>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(([label, value, href, tone]) => (
           <Link key={label} href={href} className={`rounded-3xl p-5 shadow-sm ${tone}`}>
@@ -125,19 +123,39 @@ export function ChildDashboard() {
   if (!data) return <Spinner label="Getting your work ready" />;
   const stars = data.importantTasks.filter((task) => !task.completion.isCompleted);
   const leftover = data.yesterdayTasks.filter((task) => !task.completion.isCompleted);
+  const todayFinished = data.todayTasks.every((task) => task.completion.isCompleted);
+  const yesterdayWaiting = todayFinished && leftover.length > 0;
+  const allDone = data.stats.pending === 0 && data.stats.completed > 0;
 
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ffe9a0] via-[#fff8ee] to-[#c7e7ff] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.18)] sm:p-6">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">Today</p>
+            <p className="inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{data.name}</p>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">Hello, {data.name}!</h1>
             <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg">{formatLongDate(data.today)}</p>
           </div>
           <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
       </section>
+      {allDone ? (
+        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#d8f3c8] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(90,140,190,0.12)]">
+          <Starry className="mx-auto h-16 w-16" />
+          <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">Wow... You completed all your tasks!</h2>
+          <p className="mt-3 text-xl font-extrabold text-[#3d6b24]">It&apos;s your play time, {data.name}!</p>
+        </section>
+      ) : null}
+      {yesterdayWaiting ? (
+        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#ffe4d4] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(184,106,69,0.12)]">
+          <h2 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">
+            Your yesterday&apos;s {leftover.length === 1 ? "task is" : "tasks are"} incomplete.
+          </h2>
+          <p className="mt-3 text-xl font-extrabold text-[#b86a45]">
+            Please finish {leftover.length === 1 ? "that" : "those"} first, {data.name}, then you can play.
+          </p>
+        </section>
+      ) : null}
       {leftover.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-2xl font-extrabold">Yesterday</h2>
@@ -149,7 +167,7 @@ export function ChildDashboard() {
       ) : null}
       <section className="space-y-3">
         <h2 className="text-2xl font-extrabold">Today’s work</h2>
-        {data.todayTasks.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">Nothing for today. Time to play.</p> : null}
+        {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">Nothing for today. Time to play.</p> : null}
         {data.todayTasks.map((task) => (
           <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}
@@ -165,10 +183,7 @@ export function ChildDashboard() {
         </div>
         {stars.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494]">No star work right now.</p> : null}
         {stars.map((task) => (
-          <Link key={task.id} href={`/child/tasks/${task.id}`} className="block rounded-[2rem] bg-[#fff8ee] px-5 py-4 shadow-sm">
-            <p className="text-sm font-extrabold text-[#b86a45]">★ {task.subject.name}</p>
-            <p className="text-xl font-extrabold">{task.title}</p>
-          </Link>
+          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}
       </section>
     </div>
