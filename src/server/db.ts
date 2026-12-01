@@ -1,12 +1,10 @@
 import "server-only";
 import { PrismaClient } from "@prisma/client";
+import { resolveDatabaseEnv } from "./database-url.mjs";
 
-if (!process.env.DATABASE_URL && process.env.STORAGE_POSTGRES_PRISMA_URL) {
-  process.env.DATABASE_URL = process.env.STORAGE_POSTGRES_PRISMA_URL;
-}
-if (!process.env.DIRECT_URL && process.env.STORAGE_POSTGRES_URL_NON_POOLING) {
-  process.env.DIRECT_URL = process.env.STORAGE_POSTGRES_URL_NON_POOLING;
-}
+const database = resolveDatabaseEnv();
+if (database.pooled) process.env.DATABASE_URL = database.pooled;
+if (database.direct) process.env.DIRECT_URL = database.direct;
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 

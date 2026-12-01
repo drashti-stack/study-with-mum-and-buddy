@@ -52,7 +52,7 @@ Re-running the seed replaces the sample tasks and both accounts.
 1. In the Vercel project, open **Settings → Environment Variables**.
 2. The Supabase integration already provides `STORAGE_POSTGRES_PRISMA_URL`, `STORAGE_POSTGRES_URL_NON_POOLING`, `NEXT_PUBLIC_STORAGE_SUPABASE_URL`, and `NEXT_PUBLIC_STORAGE_SUPABASE_ANON_KEY`. Prisma uses the first two.
 3. Add `AUTH_SECRET` as a long random string. Add `NEXT_PUBLIC_APP_TIMEZONE` as `Asia/Kolkata`.
-4. Remove `DATABASE_URL` and `DIRECT_URL`. Those are the earlier database values, and this project does not read them.
+4. Delete `DATABASE_URL` and `DIRECT_URL` if they still point at the old Aiven database (`*.aivencloud.com`). Supabase does not replace those. The build uses `STORAGE_POSTGRES_PRISMA_URL` and `STORAGE_POSTGRES_URL_NON_POOLING` when they exist, and only falls back to `DATABASE_URL` for a local database.
 5. Picture and PDF uploads are saved in Postgres. A Vercel Blob store is optional: set `BLOB_READ_WRITE_TOKEN` only if you need files larger than 4 MB.
 6. Deploy the project. The build runs `prisma generate`, `prisma migrate deploy`, and `next build`.
 7. Seed the family once from your computer. `.env` needs the same two Postgres URLs:
