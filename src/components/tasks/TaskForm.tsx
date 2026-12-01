@@ -10,6 +10,7 @@ import type { Subject, Task, TaskType } from "@/lib/types";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
 import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner, Spinner } from "@/components/ui";
+import { notify } from "@/components/ui/Toast";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -212,8 +213,9 @@ export function TaskForm({ task }: { task?: Task }) {
         form.set("isImportant", String(isImportant));
         await putFiles(form);
         const data = await api<{ task: Task }>("/api/tasks", { method: "POST", body: form });
+        notify("Task has been created");
+        setSaving(false);
         router.push(`/mother/tasks/${data.task.id}`);
-        router.refresh();
         return;
       }
       const data = await api<{ task: Task }>(`/api/tasks/${task.id}`, {
@@ -228,8 +230,9 @@ export function TaskForm({ task }: { task?: Task }) {
         await putFiles(form);
         await api(`/api/tasks/${task.id}/attachments`, { method: "POST", body: form });
       }
+      notify("Task has been updated");
+      setSaving(false);
       router.push(`/mother/tasks/${data.task.id}`);
-      router.refresh();
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

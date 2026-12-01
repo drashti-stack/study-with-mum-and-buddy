@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
 import { Badge, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
+import { notify } from "@/components/ui/Toast";
 
 export function TaskBrowser({
   audience,
@@ -80,6 +81,7 @@ export function TaskBrowser({
       await api(`/api/tasks/${id}`, { method: "DELETE" });
       setTasks((current) => current.filter((task) => task.id !== id));
       setPendingDelete(null);
+      notify("Task has been deleted");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not delete this task");
     } finally {

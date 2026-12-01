@@ -81,30 +81,30 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
           <LogOut className="h-5 w-5" />
         </button>
       </aside>
-      <div className="relative z-10 md:pl-40">
-        <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
-          <div className="min-w-0">
-            <p className="text-lg font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
-          </div>
-          <div className="flex items-center gap-2">
+      <div className="relative z-10 md:pl-[8.75rem]">
+        <header className="flex items-center justify-between gap-3 px-4 py-4">
+          <p className="min-w-0 flex-1 truncate text-lg font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
+          <div className="flex shrink-0 items-center gap-2">
             <div className="flex rounded-full bg-white p-1 shadow-sm dark:bg-[#243044]" role="group" aria-label="Colour mode">
               <button
                 type="button"
+                aria-label="Light"
                 aria-pressed={theme === "light"}
                 onClick={() => setTheme("light")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-extrabold ${theme === "light" ? "bg-[#fff1c2] text-[#8a6a12]" : "text-[#8b93a1]"}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-sm font-extrabold sm:px-3 ${theme === "light" ? "bg-[#fff1c2] text-[#8a6a12]" : "text-[#8b93a1]"}`}
               >
                 <Sun className="h-4 w-4" />
-                Light
+                <span className="hidden sm:inline">Light</span>
               </button>
               <button
                 type="button"
+                aria-label="Dark"
                 aria-pressed={theme === "dark"}
                 onClick={() => setTheme("dark")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-extrabold ${theme === "dark" ? "bg-[#2f6fa8] text-white" : "text-[#8b93a1]"}`}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-sm font-extrabold sm:px-3 ${theme === "dark" ? "bg-[#2f6fa8] text-white" : "text-[#8b93a1]"}`}
               >
                 <Moon className="h-4 w-4" />
-                Dark
+                <span className="hidden sm:inline">Dark</span>
               </button>
             </div>
             <button type="button" onClick={logout} className="rounded-full bg-white p-3 shadow-sm md:hidden dark:bg-[#243044]" aria-label="Log out">
@@ -112,8 +112,8 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="mx-auto max-w-5xl px-4 pb-48 md:px-8 md:pb-28">{children}</main>
-        <footer className="fixed inset-x-0 bottom-[5.75rem] z-10 px-4 text-center md:bottom-3 md:left-40">
+        <main className="min-w-0 px-4 pb-44 md:pb-24">{children}</main>
+        <footer className="fixed inset-x-0 bottom-[7.75rem] z-10 px-4 text-center md:bottom-3 md:left-[8.75rem]">
           <p className="mt-1 text-[11px] font-bold leading-5 text-[#8b93a1] dark:text-[#9aa6b8]">
             Copyright © 2026 Drashti Mandaviya - All rights reserved
             {" · "}

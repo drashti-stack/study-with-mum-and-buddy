@@ -19,6 +19,7 @@ import { APP_NAME } from "@/lib/brand";
 import { api } from "@/lib/client";
 import type { AppNotification, SessionUser } from "@/lib/types";
 import { NavigationLoader } from "@/components/ui";
+import { Toaster } from "@/components/ui/Toast";
 import { Buddy } from "@/components/ui/Characters";
 
 const links = [
@@ -76,6 +77,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454]">
       <NavigationLoader active={moving} />
+      <Toaster />
       <div className="pointer-events-none absolute -left-16 top-16 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
       <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
       <div className="pointer-events-none absolute bottom-8 right-10 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />

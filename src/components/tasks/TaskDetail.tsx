@@ -9,6 +9,7 @@ import type { Task } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TaskCard } from "./TaskCard";
 import { ErrorBanner, iconButtonClass, Spinner } from "@/components/ui";
+import { notify } from "@/components/ui/Toast";
 
 export function TaskDetailScreen({ audience }: { audience: "mother" | "child" }) {
   const params = useParams<{ id: string }>();
@@ -41,8 +42,10 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
     setError("");
     try {
       await api(`/api/tasks/${id}`, { method: "DELETE" });
+      notify("Task has been deleted");
+      setDeleting(false);
+      setConfirming(false);
       router.push("/mother/tasks");
-      router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not delete this task");
       setDeleting(false);
