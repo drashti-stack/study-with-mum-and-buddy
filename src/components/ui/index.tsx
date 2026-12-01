@@ -39,15 +39,15 @@ export function BusyLabel({ label }: { label: string }) {
 
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="flex min-h-56 items-center justify-center py-6" role="status" aria-live="polite">
-      <div className="flex w-full max-w-sm flex-col items-center rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-8 py-8 text-center shadow-[0_16px_40px_rgba(90,140,190,0.18)]">
+    <div className="flex min-h-40 items-center justify-center py-6" role="status" aria-live="polite">
+      <div className="flex flex-col items-center">
         <Buddy className="buddy-float h-24 w-20" />
         <span className="mt-2 inline-flex items-end gap-2" aria-hidden>
           <span className="loader-dot h-3 w-3 rounded-full bg-[#7eb6ea]" />
           <span className="loader-dot h-3 w-3 rounded-full bg-[#ffe08a] [animation-delay:0.15s]" />
           <span className="loader-dot h-3 w-3 rounded-full bg-[#f3a0b8] [animation-delay:0.3s]" />
         </span>
-        <p className="mt-4 text-lg font-extrabold text-[#243044]">{label}</p>
+        <span className="sr-only">{label}</span>
       </div>
     </div>
   );
@@ -67,10 +67,7 @@ export function NavigationLoader({ active }: { active: boolean }) {
 
   if (!visible) return null;
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 overflow-hidden bg-[#ffe9a0]">
-        <div className="loader-bar h-full w-1/3 rounded-full bg-[#2f6fa8]" />
-      </div>
+    <div className="pointer-events-none fixed inset-0 z-40 hidden items-center justify-center md:flex">
       <Spinner label="One moment" />
     </div>
   );

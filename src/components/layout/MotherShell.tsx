@@ -145,7 +145,10 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
             ) : null}
           </div>
         </header>
-        <main className="px-4 pb-10">{children}</main>
+        <main className="px-4 pb-4 lg:pb-16">{children}</main>
+        <footer className="px-4 pb-8 pt-8 text-center lg:fixed lg:bottom-3 lg:left-[19.5rem] lg:right-0 lg:z-10 lg:pb-0 lg:pt-0">
+          <p className="text-[11px] font-bold leading-5 text-[#8b93a1]">Copyright © 2026 Drashti Mandaviya - All rights reserved</p>
+        </footer>
       </div>
     </div>
   );

@@ -112,11 +112,10 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="min-w-0 px-4 pb-44 md:pb-24">{children}</main>
-        <footer className="fixed inset-x-0 bottom-[7.75rem] z-10 px-4 text-center md:bottom-3 md:left-[8.75rem]">
-          <p className="mt-1 text-[11px] font-bold leading-5 text-[#8b93a1] dark:text-[#9aa6b8]">
+        <main className="min-w-0 px-4 md:pb-16">{children}</main>
+        <footer className="px-4 pb-36 pt-8 text-center md:fixed md:bottom-3 md:left-[8.75rem] md:right-0 md:z-10 md:pb-0 md:pt-0">
+          <p className="text-[11px] font-bold leading-5 text-[#8b93a1] dark:text-[#9aa6b8]">
             Copyright © 2026 Drashti Mandaviya - All rights reserved
-            {" · "}
           </p>
         </footer>
       </div>

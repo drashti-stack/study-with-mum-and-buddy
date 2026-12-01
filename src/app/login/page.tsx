@@ -54,7 +54,7 @@ export default function LoginPage() {
       <section className="flex items-center justify-center overflow-x-hidden bg-[#fff8ee] px-4 py-10 sm:px-6 sm:py-12 lg:bg-transparent">
         <form onSubmit={onSubmit} className="w-full max-w-md space-y-4">
           {busy ? (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
+            <div className="fixed inset-0 z-50 flex items-center justify-center">
               <Spinner label="Signing in" />
             </div>
           ) : null}

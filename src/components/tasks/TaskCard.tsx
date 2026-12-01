@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Clock3, Play, Star } from "lucide-react";
+import { CheckCircle2, Clock3, Download, Play, Star } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate } from "@/lib/dates";
 import type { Task } from "@/lib/types";
-import { ImageGallery, PdfList } from "./ImageGallery";
+import { downloadAttachments, ImageGallery, PdfList } from "./ImageGallery";
 import { SubjectMascot } from "@/components/ui/Characters";
 import { Badge, BusyLabel, ErrorBanner, subjectTone } from "@/components/ui";
 
@@ -22,6 +22,7 @@ export function TaskCard({
   onChange?: (task: Task) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [savingFiles, setSavingFiles] = useState(false);
   const [error, setError] = useState("");
   const images = task.attachments.filter((item) => item.kind === "IMAGE");
   const pdfs = task.attachments.filter((item) => item.kind === "PDF");
@@ -93,6 +94,20 @@ export function TaskCard({
       </div>
       {task.description ? (
         <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-50 px-4 py-3 text-slate-700">{task.description}</p>
+      ) : null}
+      {task.attachments.length > 0 ? (
+        <button
+          type="button"
+          disabled={savingFiles}
+          onClick={() => {
+            setSavingFiles(true);
+            void downloadAttachments(task.attachments).finally(() => setSavingFiles(false));
+          }}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2f6fa8] px-4 py-3 font-extrabold text-white shadow-sm disabled:opacity-60"
+        >
+          <Download className="h-5 w-5" />
+          {savingFiles ? "Saving" : "Download all"}
+        </button>
       ) : null}
       <div className="mt-4 space-y-4">
         <ImageGallery images={images} />

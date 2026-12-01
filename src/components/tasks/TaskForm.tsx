@@ -212,10 +212,10 @@ export function TaskForm({ task }: { task?: Task }) {
         form.set("assignedDate", assignedDate);
         form.set("isImportant", String(isImportant));
         await putFiles(form);
-        const data = await api<{ task: Task }>("/api/tasks", { method: "POST", body: form });
+        await api<{ task: Task }>("/api/tasks", { method: "POST", body: form });
         notify("Task has been created");
         setSaving(false);
-        router.push(`/mother/tasks/${data.task.id}`);
+        router.push("/mother/tasks");
         return;
       }
       const data = await api<{ task: Task }>(`/api/tasks/${task.id}`, {
@@ -247,7 +247,7 @@ export function TaskForm({ task }: { task?: Task }) {
   return (
     <form onSubmit={onSubmit} autoComplete="off" className="space-y-5 rounded-[2rem] bg-white p-5 shadow-[0_16px_40px_rgba(90,140,190,0.1)] md:p-6">
       {saving ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#fff6ea]/80 p-6 backdrop-blur-[2px]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
           <Spinner label={task ? "Saving the changes" : "Creating the task"} />
         </div>
       ) : null}
