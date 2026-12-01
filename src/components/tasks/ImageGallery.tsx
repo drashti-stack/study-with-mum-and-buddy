@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, MoveLeft, MoveRight, X, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import type { Attachment } from "@/lib/types";
 
 async function downloadAttachment(file: Attachment) {
@@ -24,69 +24,116 @@ export async function downloadAttachments(files: Attachment[]) {
   }
 }
 
-function nudge(scroller: HTMLDivElement | null, direction: -1 | 1) {
-  if (!scroller) return;
-  scroller.scrollTo({ left: scroller.scrollLeft + direction * 180, behavior: "auto" });
+function clampZoom(value: number) {
+  return Math.min(4, Math.max(1, value));
 }
 
-function ZoomBar({
-  tone,
-  onZoomIn,
-  onZoomOut,
-  onLeft,
-  onRight,
-  onDownload,
-}: {
-  tone: "light" | "dark";
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onLeft: () => void;
-  onRight: () => void;
-  onDownload: () => void;
-}) {
-  const button =
-    tone === "dark"
-      ? "inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-2 text-sm font-extrabold text-white"
-      : "inline-flex items-center gap-1 rounded-full bg-[#243044] px-3 py-2 text-sm font-extrabold text-white";
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className={button} onClick={onZoomIn} aria-label="Zoom in">
-        <ZoomIn className="h-5 w-5" />
-        In
-      </button>
-      <button type="button" className={button} onClick={onLeft} aria-label="Zoom left">
-        <MoveLeft className="h-5 w-5" />
-        Left
-      </button>
-      <button type="button" className={button} onClick={onRight} aria-label="Zoom right">
-        <MoveRight className="h-5 w-5" />
-        Right
-      </button>
-      <button type="button" className={button} onClick={onZoomOut} aria-label="Zoom out">
-        <ZoomOut className="h-5 w-5" />
-        Out
-      </button>
-      <button type="button" className={button} onClick={onDownload} aria-label="Download">
-        <Download className="h-5 w-5" />
-        Save
-      </button>
-    </div>
-  );
+function useFingerZoom(active: boolean) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  const touched = useRef(0);
+  zoomRef.current = zoom;
+
+  function zoomAt(next: number, clientX: number, clientY: number) {
+    const el = scroller.current;
+    const current = zoomRef.current;
+    const target = clampZoom(next);
+    if (!el) {
+      setZoom(target);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    const offsetX = clientX - rect.left + el.scrollLeft;
+    const offsetY = clientY - rect.top + el.scrollTop;
+    const ratio = current === 0 ? 1 : target / current;
+    setZoom(target);
+    requestAnimationFrame(() => {
+      if (target === 1) {
+        el.scrollLeft = 0;
+        el.scrollTop = 0;
+        return;
+      }
+      el.scrollLeft = offsetX * ratio - (clientX - rect.left);
+      el.scrollTop = offsetY * ratio - (clientY - rect.top);
+    });
+  }
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !active) return;
+    let lastTap = 0;
+    let startDist = 0;
+    let startZoom = 1;
+
+    function distance(touches: TouchList) {
+      return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    }
+
+    function onTouchStart(event: TouchEvent) {
+      if (event.touches.length === 2) {
+        startDist = distance(event.touches);
+        startZoom = zoomRef.current;
+      }
+    }
+
+    function onTouchMove(event: TouchEvent) {
+      if (event.touches.length === 2 && startDist > 0) {
+        event.preventDefault();
+        setZoom(clampZoom(startZoom * (distance(event.touches) / startDist)));
+      }
+    }
+
+    function onTouchEnd(event: TouchEvent) {
+      if (event.touches.length > 0) return;
+      const now = Date.now();
+      if (now - lastTap < 280 && event.changedTouches[0]) {
+        lastTap = 0;
+        touched.current = now;
+        const touch = event.changedTouches[0];
+        zoomAt(zoomRef.current > 1 ? 1 : 2.5, touch.clientX, touch.clientY);
+        return;
+      }
+      lastTap = now;
+    }
+
+    function onWheel(event: WheelEvent) {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const next = zoomRef.current * (event.deltaY < 0 ? 1.12 : 0.88);
+      zoomAt(next, event.clientX, event.clientY);
+    }
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [active]);
+
+  function onDoubleClick(event: ReactMouseEvent) {
+    if (Date.now() - touched.current < 500) return;
+    zoomAt(zoomRef.current > 1 ? 1 : 2.5, event.clientX, event.clientY);
+  }
+
+  return { scroller, zoom, setZoom, onDoubleClick };
 }
 
 export function ImageGallery({ images }: { images: Attachment[] }) {
   const [open, setOpen] = useState<number | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const scroller = useRef<HTMLDivElement>(null);
+  const { scroller, zoom, setZoom, onDoubleClick } = useFingerZoom(open !== null);
 
   useEffect(() => {
     if (open === null) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(null);
-      if (event.key === "ArrowRight" && event.shiftKey) nudge(scroller.current, 1);
-      else if (event.key === "ArrowLeft" && event.shiftKey) nudge(scroller.current, -1);
-      else if (event.key === "ArrowRight") setOpen((index) => (index === null ? index : (index + 1) % images.length));
-      else if (event.key === "ArrowLeft") setOpen((index) => (index === null ? index : (index - 1 + images.length) % images.length));
+      if (event.key === "ArrowRight") setOpen((index) => (index === null ? index : (index + 1) % images.length));
+      if (event.key === "ArrowLeft") setOpen((index) => (index === null ? index : (index - 1 + images.length) % images.length));
     };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -98,10 +145,6 @@ export function ImageGallery({ images }: { images: Attachment[] }) {
 
   if (images.length === 0) return null;
   const current = open === null ? null : images[open];
-
-  function changeZoom(next: number) {
-    setZoom(Math.min(4, Math.max(1, next)));
-  }
 
   return (
     <div>
@@ -124,27 +167,28 @@ export function ImageGallery({ images }: { images: Attachment[] }) {
       </div>
       {current ? (
         <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 p-4 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 flex-1 truncate font-bold">{current.fileName}</p>
-            <ZoomBar
-              tone="dark"
-              onZoomIn={() => changeZoom(zoom + 0.5)}
-              onZoomOut={() => changeZoom(zoom - 0.5)}
-              onLeft={() => nudge(scroller.current, -1)}
-              onRight={() => nudge(scroller.current, 1)}
-              onDownload={() => void downloadAttachment(current)}
-            />
+            <button type="button" className="rounded-full bg-white/15 p-2" onClick={() => void downloadAttachment(current)} aria-label="Download">
+              <Download className="h-5 w-5" />
+            </button>
             <button type="button" className="rounded-full bg-white/15 p-2" onClick={() => setOpen(null)} aria-label="Close">
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div ref={scroller} className="min-h-0 flex-1 overflow-auto py-4">
+          <div
+            ref={scroller}
+            onDoubleClick={onDoubleClick}
+            style={{ touchAction: "pan-x pan-y" }}
+            className={`min-h-0 flex-1 overflow-auto py-4 ${zoom > 1 ? "cursor-grab" : "cursor-zoom-in"}`}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={current.url}
               alt={current.fileName}
+              draggable={false}
               style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? "100%" : "none" }}
-              className="mx-auto h-auto object-contain"
+              className="mx-auto h-auto select-none object-contain"
             />
           </div>
           {images.length > 1 ? (
@@ -180,24 +224,28 @@ export function ImageGallery({ images }: { images: Attachment[] }) {
 }
 
 function PdfCard({ file }: { file: Attachment }) {
-  const [zoom, setZoom] = useState(1);
-  const scroller = useRef<HTMLDivElement>(null);
+  const { scroller, zoom, onDoubleClick } = useFingerZoom(true);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#3a465c] dark:bg-[#243044]">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
         <p className="min-w-0 flex-1 truncate font-bold text-slate-800 dark:text-[#f4efe6]">{file.fileName}</p>
-        <ZoomBar
-          tone="light"
-          onZoomIn={() => setZoom((value) => Math.min(4, value + 0.5))}
-          onZoomOut={() => setZoom((value) => Math.max(1, value - 0.5))}
-          onLeft={() => nudge(scroller.current, -1)}
-          onRight={() => nudge(scroller.current, 1)}
-          onDownload={() => void downloadAttachment(file)}
-        />
+        <button type="button" className="rounded-full bg-[#243044] p-2 text-white" onClick={() => void downloadAttachment(file)} aria-label={`Download ${file.fileName}`}>
+          <Download className="h-5 w-5" />
+        </button>
       </div>
-      <div ref={scroller} className="h-80 overflow-auto border-t border-slate-200 bg-slate-50 sm:h-96 dark:border-[#3a465c] dark:bg-[#1e2940]">
-        <iframe title={file.fileName} src={file.url} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }} className="min-h-80 border-0 sm:min-h-96" />
+      <div
+        ref={scroller}
+        onDoubleClick={onDoubleClick}
+        style={{ touchAction: "pan-x pan-y" }}
+        className={`h-80 overflow-auto border-t border-slate-200 bg-slate-50 sm:h-96 dark:border-[#3a465c] dark:bg-[#1e2940] ${zoom > 1 ? "cursor-grab" : "cursor-zoom-in"}`}
+      >
+        <iframe
+          title={file.fileName}
+          src={file.url}
+          style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
+          className="pointer-events-none min-h-80 border-0 sm:min-h-96"
+        />
       </div>
     </div>
   );
