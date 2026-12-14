@@ -32,9 +32,10 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  tasksCreated  Task[]           @relation("TaskCreator")
+  tasksCreated  Task[]             @relation("TaskCreator")
   completions   TaskCompletion[]
   notifications Notification[]
+  pushDevices   PushSubscription[]
 
   @@index([role])
   @@map("users")
@@ -42,8 +43,14 @@ model User {
 
 model AppSetting {
   id                  String   @id
-  childCanReopenTasks Boolean  @default(false) @map("child_can_reopen_tasks")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  childCanReopenTasks Boolean   @default(false) @map("child_can_reopen_tasks")
+  childMessage        String    @default("") @map("child_message")
+  childMessageAt      DateTime? @map("child_message_at")
+  // Daily reminder: hour in the app timezone (15–20), weekdays as "0,1,..." with 0 = Sunday, and a holiday pause.
+  reminderHour        Int       @default(16) @map("reminder_hour")
+  reminderDays        String    @default("1,2,3,4,5,6") @map("reminder_days")
+  remindersPaused     Boolean   @default(false) @map("reminders_paused")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
   @@map("app_settings")
 }
@@ -55,6 +62,7 @@ model Subject {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   tasks     Task[]
+  templates TaskTemplate[]
 
   @@map("subjects")
 }
@@ -67,6 +75,7 @@ model Task {
   subjectId    String   @map("subject_id")
   assignedDate DateTime @map("assigned_date") @db.Date
   isImportant  Boolean  @default(false) @map("is_important")
+  timerMinutes Int?     @map("timer_minutes")
   createdById  String   @map("created_by")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -94,6 +103,8 @@ model Attachment {
   kind      AttachmentKind
   sizeBytes Int            @map("size_bytes")
   content   Bytes?
+  // A photo the child took of the finished work, sent with "Done".
+  isProof   Boolean        @default(false) @map("is_proof")
   createdAt DateTime       @default(now()) @map("created_at")
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
@@ -109,6 +120,10 @@ model TaskCompletion {
   isCompleted Boolean   @default(true) @map("is_completed")
   startedAt   DateTime? @map("started_at")
   completedAt DateTime? @map("completed_at")
+  // Mum's check of the photo: APPROVED, or REDO with a note (the task goes back to "doing").
+  reviewStatus String?   @map("review_status")
+  reviewNote   String    @default("") @map("review_note")
+  reviewedAt   DateTime? @map("reviewed_at")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
@@ -137,4 +152,51 @@ model Notification {
   @@index([userId, readAt])
   @@index([createdAt])
   @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+enum RewardKind {
+  STARS
+  STREAK
+}
+
+// A treat Mum sets: "30 stars = ice cream" (stars are spent when given) or "7-day streak = park trip".
+model Reward {
+  id        String     @id @default(cuid())
+  title     String
+  kind      RewardKind
+  target    Int
+  givenAt   DateTime?  @map("given_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@map("rewards")
+}
+
+model TaskTemplate {
+  id           String   @id @default(cuid())
+  name         String
+  title        String
+  description  String   @default("")
+  type         TaskType
+  subjectId    String   @map("subject_id")
+  isImportant  Boolean  @default(false) @map("is_important")
+  timerMinutes Int?     @map("timer_minutes")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@map("task_templates")
 }

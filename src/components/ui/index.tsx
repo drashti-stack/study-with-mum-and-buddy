@@ -95,11 +95,11 @@ export function PageBanner({
 }) {
   const showKicker = Boolean(kicker && kicker.trim().toLowerCase() !== title.trim().toLowerCase());
   return (
-    <section className="flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)] sm:p-6">
+    <section className="flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)] sm:p-6 dark:from-[#243044] dark:via-[#2c3850] dark:to-[#33405a]">
       <div className="min-w-0">
-        {showKicker ? <p className="mb-3 inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8]">{kicker}</p> : null}
-        <h1 className="text-3xl font-extrabold text-[#243044]">{title}</h1>
-        {body ? <p className="mt-1 max-w-xl font-bold text-[#5c6574]">{body}</p> : null}
+        {showKicker ? <p className="mb-3 inline-flex rounded-full bg-white/80 px-3 py-1 text-sm font-extrabold text-[#2f6fa8] dark:bg-[#1e2940] dark:text-[#9ec9f5]">{kicker}</p> : null}
+        <h1 className="text-3xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{title}</h1>
+        {body ? <p className="mt-1 max-w-xl font-bold text-[#5c6574] dark:text-[#b7c0ce]">{body}</p> : null}
       </div>
       {children}
     </section>
@@ -117,7 +117,7 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
 
 export function ProgressBar({ percent, tone = "bg-sky-500" }: { percent: number; tone?: string }) {
   return (
-    <div className="h-3 overflow-hidden rounded-full bg-slate-200">
+    <div className="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-[#3a465c]">
       <div className={`h-full rounded-full ${tone}`} style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
     </div>
   );
@@ -134,7 +134,7 @@ export function Field({
 }) {
   return (
     <div className="block space-y-1.5">
-      <span className="text-sm font-bold text-slate-700">{label}</span>
+      <span className="text-sm font-bold text-slate-700 dark:text-[#d5deea]">{label}</span>
       {children}
       {error ? <span className="block text-sm font-semibold text-rose-600">{error}</span> : null}
     </div>
@@ -145,7 +145,7 @@ export const inputClass =
   "w-full max-w-full rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-base text-[#3c4454] outline-none ring-[#d7ebff] focus:border-[#8ebff0] focus:ring-4 dark:border-[#3a465c] dark:bg-[#1e2940] dark:text-[#f4efe6]";
 
 export const buttonClass =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60 dark:bg-[#2f6fa8] dark:hover:bg-[#245a8a]";
 
 export const iconButtonClass =
-  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#243044] text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60";
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#243044] text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60 dark:bg-[#2f6fa8] dark:hover:bg-[#245a8a]";

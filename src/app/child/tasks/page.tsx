@@ -1,11 +1,5 @@
-import { TaskBrowser } from "@/components/tasks/TaskBrowser";
+import { ChildWeek } from "@/components/tasks/ChildWeek";
 
 export default function Page() {
-  return (
-    <TaskBrowser
-      audience="child"
-      title="My work"
-      intro="Today’s work. Clear the date to see every day."
-    />
-  );
+  return <ChildWeek />;
 }

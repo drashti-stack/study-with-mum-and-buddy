@@ -74,3 +74,68 @@ body {
 .loader-bar {
   animation: loader-slide 1s ease-in-out infinite;
 }
+
+/* Celebration when the child finishes a task */
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -5vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0), 105vh, 0) rotate(720deg);
+    opacity: 0.8;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.confetti-piece {
+  animation-name: confetti-fall;
+  animation-timing-function: ease-in;
+  animation-fill-mode: both;
+}
+
+.pop-in {
+  animation: pop-in 0.45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+  .pop-in {
+    animation: none;
+  }
+}
+
+/* Weekly report: print only the report, not the menu or buttons. */
+@media print {
+  .no-print,
+  aside,
+  header,
+  footer {
+    display: none !important;
+  }
+  body * {
+    box-shadow: none !important;
+  }
+  [class*="lg:pl-"] {
+    padding-left: 0 !important;
+  }
+  .weekly-report section,
+  .weekly-report a {
+    break-inside: avoid;
+  }
+}

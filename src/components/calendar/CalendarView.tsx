@@ -108,23 +108,23 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
 
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-[2rem] bg-white shadow-[0_16px_40px_rgba(90,140,190,0.14)]">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-5 py-5 sm:px-6">
+      <section className="overflow-hidden rounded-[2rem] bg-white shadow-[0_16px_40px_rgba(90,140,190,0.14)] dark:bg-[#243044]">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-5 py-5 sm:px-6 dark:from-[#243044] dark:via-[#2c3850] dark:to-[#33405a]">
           <div>
-            <p className="text-sm font-extrabold text-[#2f6fa8]">Tasks</p>
-            <h1 className="mt-1 text-3xl font-extrabold text-[#243044]">Calendar</h1>
-            <p className="mt-1 max-w-md text-sm font-bold text-[#5c6574]">
+            <p className="text-sm font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">Tasks</p>
+            <h1 className="mt-1 text-3xl font-extrabold text-[#243044] dark:text-[#f4efe6]">Calendar</h1>
+            <p className="mt-1 max-w-md text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
               {audience === "mother" ? "Pick a month, then a day, to see the work in the table." : "Tap a day to see that day’s work."}
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-full bg-white/90 p-1.5 shadow-sm">
-            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff]" onClick={() => openMonth(shift(month, -1))} aria-label="Previous month">
+          <div className="flex items-center gap-2 rounded-full bg-white/90 p-1.5 shadow-sm dark:bg-[#2c3850]">
+            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850]" onClick={() => openMonth(shift(month, -1))} aria-label="Previous month">
               <ChevronLeft />
             </button>
-            <button type="button" className="min-w-40 rounded-full px-3 py-2 text-center text-lg font-extrabold text-[#243044]" onClick={() => setWholeMonth(true)}>
+            <button type="button" className="min-w-40 rounded-full px-3 py-2 text-center text-lg font-extrabold text-[#243044] dark:text-[#f4efe6]" onClick={() => setWholeMonth(true)}>
               {monthTitle(month)}
             </button>
-            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff]" onClick={() => openMonth(shift(month, 1))} aria-label="Next month">
+            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850]" onClick={() => openMonth(shift(month, 1))} aria-label="Next month">
               <ChevronRight />
             </button>
           </div>
@@ -169,15 +169,15 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                   className={`flex min-h-[4.25rem] flex-col rounded-2xl border p-1.5 text-left transition sm:min-h-28 sm:p-2 ${
                     date
                       ? isPicked
-                        ? "border-[#2f6fa8] bg-[#e7f3ff] shadow-[0_8px_20px_rgba(47,111,168,0.16)]"
+                        ? "border-[#2f6fa8] bg-[#e7f3ff] shadow-[0_8px_20px_rgba(47,111,168,0.16)] dark:bg-[#2c3f5c]"
                         : weekend
-                          ? "border-[#ffe4d4] bg-[#fff8ee] hover:border-[#f6c94a]"
-                          : "border-[#f3efe8] bg-[#fffdf9] hover:border-[#8ebff0] hover:bg-[#f4f9ff]"
+                          ? "border-[#ffe4d4] bg-[#fff8ee] hover:border-[#f6c94a] dark:border-[#4a3a3a] dark:bg-[#1e2940]"
+                          : "border-[#f3efe8] bg-[#fffdf9] hover:border-[#8ebff0] hover:bg-[#f4f9ff] dark:border-[#3a465c] dark:bg-[#1e2940] dark:hover:bg-[#2c3850]"
                       : "border-transparent bg-transparent"
                   }`}
                 >
                   {date ? (
-                    <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ${isToday ? "bg-[#243044] text-white" : "text-[#3c4454]"}`}>
+                    <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-extrabold ${isToday ? "bg-[#243044] text-white dark:bg-[#2f6fa8]" : "text-[#3c4454] dark:text-[#f4efe6]"}`}>
                       {Number(date.slice(-2))}
                     </span>
                   ) : null}
@@ -209,11 +209,11 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
         </div>
       </section>
       {audience === "mother" ? (
-        <section className="space-y-3 rounded-[2rem] bg-white p-4 shadow-[0_12px_32px_rgba(120,100,70,0.06)] sm:p-5">
+        <section className="space-y-3 rounded-[2rem] bg-white p-4 shadow-[0_12px_32px_rgba(120,100,70,0.06)] sm:p-5 dark:bg-[#243044]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-extrabold text-[#2f6fa8]">{wholeMonth ? monthTitle(month) : "One day"}</p>
-              <h2 className="text-2xl font-extrabold text-[#243044]">{wholeMonth ? "All tasks" : formatLongDate(selected)}</h2>
+              <p className="text-sm font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">{wholeMonth ? monthTitle(month) : "One day"}</p>
+              <h2 className="text-2xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{wholeMonth ? "All tasks" : formatLongDate(selected)}</h2>
             </div>
             {wholeMonth ? null : (
               <button type="button" className="rounded-full bg-[#e7f3ff] px-4 py-2 font-extrabold text-[#2f6fa8]" onClick={() => setWholeMonth(true)}>
@@ -228,9 +228,9 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
             <>
               <div className="grid gap-3 md:hidden">
                 {visibleTasks.map((task) => (
-                  <article key={task.id} className="rounded-3xl bg-white p-4 shadow-sm">
+                  <article key={task.id} className="rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044]">
                     <div className="flex items-start justify-between gap-3">
-                      <Link href={`/mother/tasks/${task.id}`} className="min-w-0 font-extrabold text-[#3c4454]">
+                      <Link href={`/mother/tasks/${task.id}`} className="min-w-0 font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
                         {task.isImportant ? "★ " : ""}
                         {task.title}
                       </Link>
@@ -238,7 +238,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                         {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
                       </Badge>
                     </div>
-                    <p className="mt-2 text-sm font-bold text-slate-500">
+                    <p className="mt-2 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
                       {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
                     </p>
                     <div className="mt-3">
@@ -257,7 +257,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
               </div>
               <div className="hidden overflow-x-auto rounded-[1.5rem] border border-[#f3efe8] md:block">
                 <table className="min-w-[860px] w-full text-left text-sm">
-                  <thead className="bg-[#fff8ee] text-[#8b93a1]">
+                  <thead className="bg-[#fff8ee] text-[#8b93a1] dark:bg-[#1e2940]">
                     <tr>
                       <th className="px-4 py-3 font-bold">Task</th>
                       <th className="px-4 py-3 font-bold">Type</th>
@@ -270,9 +270,9 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                   </thead>
                   <tbody>
                     {visibleTasks.map((task) => (
-                      <tr key={task.id} className="border-b border-slate-50">
+                      <tr key={task.id} className="border-b border-slate-50 dark:border-[#2c3850]">
                         <td className="px-4 py-3">
-                          <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8]">
+                          <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8] dark:text-[#f4efe6]">
                             {task.title}
                           </Link>
                           {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
@@ -315,9 +315,9 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
         </section>
       ) : null}
       {audience === "child" ? (
-      <div className="rounded-[2rem] bg-white p-5 shadow-[0_12px_32px_rgba(120,100,70,0.06)]">
-        <p className="text-sm font-extrabold text-[#2f6fa8]">This day</p>
-        <h2 className="text-2xl font-extrabold text-[#243044]">{formatLongDate(selected)}</h2>
+      <div className="rounded-[2rem] bg-white p-5 shadow-[0_12px_32px_rgba(120,100,70,0.06)] dark:bg-[#243044]">
+        <p className="text-sm font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">This day</p>
+        <h2 className="text-2xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{formatLongDate(selected)}</h2>
         {!selectedDay || selectedDay.tasks.length === 0 ? (
           <div className="mt-4">
             <EmptyState title="No work on this date" body="Choose another day to see what was assigned." />
@@ -325,13 +325,13 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
         ) : (
           <ul className="mt-4 space-y-3">
             {selectedDay.tasks.map((task) => (
-              <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3">
+              <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 dark:bg-[#1e2940]">
                 <div>
-                  <Link href={href(task.id)} className="font-extrabold text-slate-900">
+                  <Link href={href(task.id)} className="font-extrabold text-slate-900 dark:text-[#f4efe6]">
                     {task.isImportant ? "★ " : ""}
                     {task.title}
                   </Link>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-slate-500 dark:text-[#b7c0ce]">
                     {task.subject} · {task.type === "HOMEWORK" ? "Homework" : "Classwork"}
                   </p>
                 </div>

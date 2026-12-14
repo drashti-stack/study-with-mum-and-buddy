@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
+import { addDays, formatLongDate, todayISO } from "@/lib/dates";
+import { DateField } from "@/components/ui/DateField";
 import type { Task } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TaskCard } from "./TaskCard";
@@ -25,6 +27,8 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
   const [error, setError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [copyDate, setCopyDate] = useState("");
+  const [copying, setCopying] = useState(false);
 
   useEffect(() => {
     api<{ task: Task }>(`/api/tasks/${id}`)
@@ -52,6 +56,20 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
     }
   }
 
+  async function copyTo(date: string) {
+    setCopying(true);
+    setError("");
+    try {
+      const data = await api<{ copies: number }>(`/api/tasks/${id}/copy`, { method: "POST", body: JSON.stringify({ dates: [date] }) });
+      notify(data.copies ? `Copied to ${formatLongDate(date)}` : "It is already on that day");
+      setCopyDate("");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not copy this task");
+    } finally {
+      setCopying(false);
+    }
+  }
+
   if (error && !task) return <ErrorBanner message={error} />;
   if (!task) return <Spinner label="Loading task" />;
 
@@ -68,6 +86,29 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
         </div>
       ) : null}
       <ErrorBanner message={task ? error : ""} />
+      {audience === "mother" ? (
+        <section className="flex flex-wrap items-end gap-2 rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044]">
+          <button
+            type="button"
+            disabled={copying}
+            onClick={() => void copyTo(addDays(task.assignedDate > todayISO() ? task.assignedDate : todayISO(), 1))}
+            className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] disabled:opacity-60"
+          >
+            <Copy className="h-5 w-5" /> Copy to {task.assignedDate >= todayISO() ? "next day" : "tomorrow"}
+          </button>
+          <div className="min-w-48 flex-1">
+            <DateField value={copyDate} onChange={setCopyDate} allowClear />
+          </div>
+          <button
+            type="button"
+            disabled={!copyDate || copying}
+            onClick={() => void copyTo(copyDate)}
+            className="rounded-full bg-[#243044] px-4 py-3 font-extrabold text-white disabled:opacity-50 dark:bg-[#2f6fa8]"
+          >
+            {copying ? "Copying" : "Copy to this day"}
+          </button>
+        </section>
+      ) : null}
       <TaskCard task={task} audience={audience} canReopen={canReopen} onChange={setTask} />
       <ConfirmDialog
         open={confirming}

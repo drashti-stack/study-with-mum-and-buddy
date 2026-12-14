@@ -18,6 +18,8 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: APP_NAME,
   description: "Daily homework and classwork for Mum and Kiddo, with Buddy along for the lesson.",
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Study Buddy", statusBarStyle: "default" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

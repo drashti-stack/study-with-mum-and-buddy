@@ -7,7 +7,8 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = token ? await verifySession(token) : null;
 
-  if (pathname.startsWith("/api/auth/login") || pathname === "/api/auth/logout") {
+  // The daily reminder job is called by Vercel Cron and checks its own secret.
+  if (pathname.startsWith("/api/auth/login") || pathname === "/api/auth/logout" || pathname.startsWith("/api/cron/")) {
     return NextResponse.next();
   }
 
@@ -55,5 +56,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

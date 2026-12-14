@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireMother, requireUser } from "@/server/auth";
 import { ApiError, assertSameOrigin, handleError } from "@/server/errors";
-import { createTask, listTasks } from "@/server/tasks";
-import { storedUploadsSchema, taskSchema } from "@/server/validators";
+import { copyTask, createTask, listTasks, repeatDates } from "@/server/tasks";
+import { repeatSchema, storedUploadsSchema, taskSchema } from "@/server/validators";
 import type { TaskFilters } from "@/lib/types";
 
 function filesFrom(form: FormData, key: string) {
@@ -30,10 +30,13 @@ export async function GET(request: Request) {
       q: url.searchParams.get("q")?.trim() || undefined,
       date: url.searchParams.get("date") || undefined,
       month: url.searchParams.get("month") || undefined,
+      from: url.searchParams.get("from") || undefined,
+      to: url.searchParams.get("to") || undefined,
       subjectId: url.searchParams.get("subjectId") || undefined,
       type: url.searchParams.get("type") || undefined,
       status: url.searchParams.get("status") || undefined,
       important: url.searchParams.get("important") || undefined,
+      overdue: url.searchParams.get("overdue") || undefined,
     };
     const result = await listTasks(filters);
     return NextResponse.json(result);
@@ -54,12 +57,19 @@ export async function POST(request: Request) {
       subjectId: String(form.get("subjectId") ?? ""),
       assignedDate: String(form.get("assignedDate") ?? ""),
       isImportant: form.get("isImportant") === "true",
+      timerMinutes: form.get("timerMinutes") ? Number(form.get("timerMinutes")) : null,
     });
     const images = filesFrom(form, "images");
     const pdfs = filesFrom(form, "pdfs");
     const stored = storedFrom(form);
+    const repeat = repeatSchema.parse({
+      mode: String(form.get("repeatMode") || "none"),
+      until: form.get("repeatUntil") ? String(form.get("repeatUntil")) : undefined,
+    });
     const task = await createTask(input, images, pdfs, mother.id, stored);
-    return NextResponse.json({ task }, { status: 201 });
+    // "Repeat": the same task (and its files) on the following days, created once.
+    const copies = await copyTask(task.id, repeatDates(input.assignedDate, repeat.mode, repeat.until));
+    return NextResponse.json({ task, copies }, { status: 201 });
   } catch (error) {
     return handleError(error);
   }

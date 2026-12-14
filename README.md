@@ -61,4 +61,16 @@ Re-running the seed replaces the sample tasks and both accounts.
 npx prisma db seed
 ```
 
+### Phone notifications (optional)
+
+Without these settings the app works normally; the "Remind me" buttons just stay hidden.
+
+1. Generate keys once on your computer: `npx web-push generate-vapid-keys`.
+2. In Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (public key), `VAPID_PRIVATE_KEY` (private key), `VAPID_SUBJECT` (`mailto:` plus your email), and `CRON_SECRET` (any long random string). Redeploy.
+3. On the child's phone, tap **Remind me** at the bottom of the Today screen. On Mum's phone, turn it on in **Settings**. iPhones only allow notifications after the app is added to the Home Screen (Share → Add to Home Screen) and opened from there.
+
+The child gets a notification when Mum adds a task, a message, a "please redo" or a treat, plus a daily reminder if work is unfinished. Mum gets one when a task is finished.
+
+Mum picks the reminder time (3 pm to 8 pm), the days, and a holiday pause in **Settings**. `vercel.json` has one daily cron job per time slot (`/api/cron/reminders/15` … `/20`, scheduled in UTC for India time); only the slot Mum chose sends. Vercel's Hobby plan runs each job once a day, somewhere within its hour. If you change `NEXT_PUBLIC_APP_TIMEZONE`, change the cron times in `vercel.json` to match.
+
 Change the passwords in `prisma/seed.ts` before that seed if the site will be on the public internet. The sign-in page hides the sample passwords in production. Do not run the seed again later: it replaces the accounts and tasks.

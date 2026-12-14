@@ -1,7 +1,7 @@
 import "server-only";
 import type { Attachment, Prisma, TaskCompletion } from "@prisma/client";
 import { formatDateOnly } from "@/lib/dates";
-import type { Task } from "@/lib/types";
+import type { Completion, Task } from "@/lib/types";
 
 const taskInclude = {
   subject: true,
@@ -25,7 +25,7 @@ export function serializeAttachment(attachment: Pick<Attachment, "id" | "fileNam
   };
 }
 
-export function pickCompletion(completions: TaskRecord["completions"], childId: string | null) {
+export function pickCompletion(completions: TaskRecord["completions"], childId: string | null): Completion {
   const match = childId
     ? completions.find((item) => item.childId === childId)
     : completions.find((item) => item.isCompleted) ?? completions[0];
@@ -36,6 +36,9 @@ export function pickCompletion(completions: TaskRecord["completions"], childId: 
       completedAt: null,
       childId: null,
       childName: null,
+      reviewStatus: null,
+      reviewNote: "",
+      reviewedAt: null,
     };
   }
   return {
@@ -44,6 +47,9 @@ export function pickCompletion(completions: TaskRecord["completions"], childId: 
     completedAt: match.isCompleted ? match.completedAt?.toISOString() ?? null : null,
     childId: match.childId,
     childName: match.child.name,
+    reviewStatus: match.reviewStatus === "APPROVED" || match.reviewStatus === "REDO" ? match.reviewStatus : null,
+    reviewNote: match.reviewNote,
+    reviewedAt: match.reviewedAt?.toISOString() ?? null,
   };
 }
 
@@ -56,10 +62,12 @@ export function serializeTask(task: TaskRecord, childId: string | null): Task {
     subject: { id: task.subject.id, name: task.subject.name },
     assignedDate: formatDateOnly(task.assignedDate),
     isImportant: task.isImportant,
+    timerMinutes: task.timerMinutes,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
     createdBy: task.createdBy,
-    attachments: task.attachments.map(serializeAttachment),
+    attachments: task.attachments.filter((item) => !item.isProof).map(serializeAttachment),
+    proofPhotos: task.attachments.filter((item) => item.isProof).map(serializeAttachment),
     completion: pickCompletion(task.completions, childId),
   };
 }

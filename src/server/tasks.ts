@@ -5,7 +5,8 @@ import { addDays, eachDate, formatDateOnly, monthBounds, parseDateOnly, percent,
 import { ApiError } from "./errors";
 import { LIMITS, claimBlobUpload, readUpload, removeStored, removeTaskFolder, saveTaskFile } from "./files";
 import { isTaskCompleted, serializeTask, taskInclude, type TaskRecord } from "./serializers";
-import type { CalendarDay, ProgressReport, TaskFilters } from "@/lib/types";
+import { pushTo } from "./push";
+import type { CalendarDay, MumMessage, ProgressReport, RepeatMode, RewardGoal, Rewards, TaskFilters } from "@/lib/types";
 
 async function student() {
   const child = await prisma.user.findFirst({
@@ -37,7 +38,18 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
     }
     where.assignedDate = { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) };
   }
+  if (filters.from && filters.to && !filters.date) {
+    try {
+      where.assignedDate = { gte: parseDateOnly(filters.from), lte: parseDateOnly(filters.to) };
+    } catch {
+      throw new ApiError(400, "Choose valid dates");
+    }
+  }
   if (filters.date) where.assignedDate = parseDateOnly(filters.date);
+  if (filters.overdue === "true") {
+    where.assignedDate = { lt: parseDateOnly(todayISO()) };
+    where.NOT = { completions: { some: { childId, isCompleted: true } } };
+  }
   if (filters.subjectId) where.subjectId = filters.subjectId;
   if (filters.type === "HOMEWORK" || filters.type === "CLASSWORK") where.type = filters.type;
   if (filters.important === "true") where.isImportant = true;
@@ -85,6 +97,10 @@ async function notifyChildren(task: { id: string; title: string; type: "HOMEWORK
       body: task.title,
     })),
   });
+  await pushTo(
+    children.map((child) => child.id),
+    { title: task.isImportant ? `⭐ Important ${kind} from Mum` : `New ${kind} from Mum`, body: task.title, url: "/child" },
+  );
 }
 
 type IncomingFile = { bytes: Buffer; mime: string; name: string; kind: "IMAGE" | "PDF" };
@@ -158,6 +174,7 @@ export async function createTask(
     subjectId: string;
     assignedDate: string;
     isImportant: boolean;
+    timerMinutes: number | null;
   },
   images: File[],
   pdfs: File[],
@@ -179,6 +196,7 @@ export async function createTask(
       subjectId: input.subjectId,
       assignedDate: parseDateOnly(input.assignedDate),
       isImportant: input.isImportant,
+      timerMinutes: input.timerMinutes,
       createdById: motherId,
     },
   });
@@ -204,6 +222,7 @@ export async function updateTask(
     subjectId: string;
     assignedDate: string;
     isImportant: boolean;
+    timerMinutes: number | null;
   },
 ) {
   const existing = await prisma.task.findUnique({ where: { id } });
@@ -219,6 +238,7 @@ export async function updateTask(
       subjectId: input.subjectId,
       assignedDate: parseDateOnly(input.assignedDate),
       isImportant: input.isImportant,
+      timerMinutes: input.timerMinutes,
     },
   });
   if (!existing.isImportant && task.isImportant) {
@@ -238,8 +258,10 @@ export async function addAttachments(taskId: string, images: File[], pdfs: File[
   }
   const addedImages = stored.length > 0 ? stored.filter((item) => item.kind === "IMAGE").length : images.length;
   const addedPdfs = stored.length > 0 ? stored.filter((item) => item.kind === "PDF").length : pdfs.length;
-  const imageCount = task.attachments.filter((item) => item.kind === "IMAGE").length + addedImages;
-  const pdfCount = task.attachments.filter((item) => item.kind === "PDF").length + addedPdfs;
+  // The child's "finished work" photos don't count towards Mum's attachment limits.
+  const mumFiles = task.attachments.filter((item) => !item.isProof);
+  const imageCount = mumFiles.filter((item) => item.kind === "IMAGE").length + addedImages;
+  const pdfCount = mumFiles.filter((item) => item.kind === "PDF").length + addedPdfs;
   if (imageCount > LIMITS.maxImages) throw new ApiError(400, `You can upload up to ${LIMITS.maxImages} images`);
   if (pdfCount > LIMITS.maxPdfs) throw new ApiError(400, `You can upload up to ${LIMITS.maxPdfs} PDFs`);
   const files = stored.length > 0 ? [] : await collectFiles(images, pdfs);
@@ -258,8 +280,13 @@ export async function deleteAttachment(taskId: string, attachmentId: string) {
   const attachment = await prisma.attachment.findFirst({ where: { id: attachmentId, taskId } });
   if (!attachment) throw new ApiError(404, "Attachment not found");
   await prisma.attachment.delete({ where: { id: attachment.id } });
-  await removeStored(attachment.filePath);
+  await removeStoredIfUnused(attachment.filePath);
   return getTask(taskId);
+}
+
+// Files of a repeated task live in the first task's folder; keep that folder while copies use it.
+function blobShared(attachments: { filePath: string }[]) {
+  return attachments.some((item) => item.filePath.startsWith("vercel-blob:"));
 }
 
 export async function deleteTask(id: string) {
@@ -267,11 +294,29 @@ export async function deleteTask(id: string) {
   if (!task) throw new ApiError(404, "Task not found");
   await prisma.notification.deleteMany({ where: { taskId: id } });
   await prisma.task.delete({ where: { id } });
-  await Promise.all(task.attachments.map((item) => removeStored(item.filePath)));
-  await removeTaskFolder(id);
+  await Promise.all(task.attachments.map((item) => removeStoredIfUnused(item.filePath)));
+  if (!blobShared(task.attachments)) await removeTaskFolder(id);
 }
 
-export async function setCompletion(taskId: string, childId: string, action: "start" | "complete" | "reopen") {
+/** Copied (repeated) tasks can share one stored file, so only delete it when nothing else uses it. */
+async function removeStoredIfUnused(filePath: string) {
+  const users = await prisma.attachment.count({ where: { filePath } });
+  if (users === 0) await removeStored(filePath);
+}
+
+async function removeProofPhotos(taskId: string) {
+  const photos = await prisma.attachment.findMany({ where: { taskId, isProof: true }, select: { id: true, filePath: true } });
+  if (photos.length === 0) return;
+  await prisma.attachment.deleteMany({ where: { id: { in: photos.map((photo) => photo.id) } } });
+  await Promise.all(photos.map((photo) => removeStoredIfUnused(photo.filePath)));
+}
+
+export async function setCompletion(
+  taskId: string,
+  childId: string,
+  action: "start" | "complete" | "reopen",
+  photo: File | null = null,
+) {
   const task = await prisma.task.findUnique({ where: { id: taskId } });
   if (!task) throw new ApiError(404, "Task not found");
   const child = await prisma.user.findFirst({ where: { id: childId, role: "CHILD" } });
@@ -298,20 +343,35 @@ export async function setCompletion(taskId: string, childId: string, action: "st
   }
 
   if (action === "reopen") {
-    const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });
-    if (!settings?.childCanReopenTasks) {
-      throw new ApiError(403, "Completed tasks stay completed unless Mum allows reopening");
-    }
     const existing = await prisma.taskCompletion.findUnique({
       where: { taskId_childId: { taskId, childId } },
     });
     if (!existing?.isCompleted) throw new ApiError(400, "This task is not completed");
+    // A task marked done today can always be undone (it was probably a mistake).
+    // Older finished tasks can only be reopened when Mum allows it in Settings.
+    const doneToday = existing.completedAt != null && todayISO(existing.completedAt) === todayISO();
+    if (!doneToday) {
+      const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });
+      if (!settings?.childCanReopenTasks) {
+        throw new ApiError(403, "Completed tasks stay completed unless Mum allows reopening");
+      }
+    }
+    // Back to "in progress", not "to do".
     await prisma.taskCompletion.update({
       where: { id: existing.id },
-      data: { isCompleted: false, completedAt: null },
+      data: { isCompleted: false, completedAt: null, startedAt: existing.startedAt ?? new Date(), reviewStatus: null, reviewNote: "", reviewedAt: null },
     });
+    // The photo belonged to the "Done" that was a mistake; a new one is needed next time.
+    await removeProofPhotos(taskId);
     return getTask(taskId);
   }
+
+  // "Done" needs a photo of the finished work so Mum can see it.
+  if (!photo) throw new ApiError(400, "Take a photo of your finished work first");
+  const already = await prisma.taskCompletion.findUnique({ where: { taskId_childId: { taskId, childId } } });
+  if (already?.isCompleted) throw new ApiError(409, "This task is already completed");
+  const upload = await readUpload(photo, "image");
+  const stored = await saveTaskFile(taskId, upload.name, upload.bytes, upload.mime);
 
   const mothers = await prisma.user.findMany({ where: { role: "MOTHER" } });
   try {
@@ -322,15 +382,17 @@ export async function setCompletion(taskId: string, childId: string, action: "st
       if (existing?.isCompleted) throw new ApiError(409, "This task is already completed");
       const completedAt = new Date();
       if (existing) {
+        // A fresh "Done" waits for Mum to look at the new photo.
         await tx.taskCompletion.update({
           where: { id: existing.id },
-          data: { isCompleted: true, completedAt },
+          data: { isCompleted: true, completedAt, reviewStatus: null, reviewedAt: null },
         });
       } else {
         await tx.taskCompletion.create({
           data: { taskId, childId, isCompleted: true, completedAt },
         });
       }
+      await tx.attachment.create({ data: { taskId, ...stored, kind: "IMAGE", isProof: true } });
       if (mothers.length > 0) {
         await tx.notification.createMany({
           data: mothers.map((mother) => ({
@@ -338,18 +400,107 @@ export async function setCompletion(taskId: string, childId: string, action: "st
             taskId,
             type: "TASK_COMPLETED",
             title: "Task marked as completed",
-            body: `${child.name} finished “${task.title}”`,
+            body: `${child.name} finished “${task.title}” and sent a photo`,
           })),
         });
       }
     });
   } catch (error) {
+    await removeStored(stored.filePath);
+    if (error instanceof ApiError) throw error;
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new ApiError(409, "This task is already completed");
     }
     throw error;
   }
+  await pushTo(
+    mothers.map((mother) => mother.id),
+    { title: `${child.name} finished a task ✅`, body: `“${task.title}”, with a photo of the work`, url: `/mother/tasks/${taskId}` },
+  );
   return getTask(taskId);
+}
+
+export async function reviewTask(taskId: string, decision: "approve" | "redo", note: string) {
+  const child = await student();
+  const completion = await prisma.taskCompletion.findUnique({ where: { taskId_childId: { taskId, childId: child.id } }, include: { task: true } });
+  if (!completion?.isCompleted) throw new ApiError(400, "This task is not finished yet");
+  const reviewedAt = new Date();
+  if (decision === "approve") {
+    await prisma.taskCompletion.update({ where: { id: completion.id }, data: { reviewStatus: "APPROVED", reviewNote: note, reviewedAt } });
+  } else {
+    // Back to "doing": the child fixes it and sends a new photo.
+    await prisma.taskCompletion.update({
+      where: { id: completion.id },
+      data: { isCompleted: false, completedAt: null, startedAt: completion.startedAt ?? reviewedAt, reviewStatus: "REDO", reviewNote: note, reviewedAt },
+    });
+    await removeProofPhotos(taskId);
+  }
+  const title = decision === "approve" ? "Mum says: looks good! 👍" : "Mum asked you to redo a task";
+  const body = decision === "approve" ? completion.task.title : `${completion.task.title}${note ? `: ${note}` : ""}`;
+  await prisma.notification.create({
+    data: { userId: child.id, taskId, type: decision === "approve" ? "TASK_APPROVED" : "TASK_REDO", title, body },
+  });
+  await pushTo([child.id], { title, body, url: `/child/tasks/${taskId}` });
+  return getTask(taskId);
+}
+
+/** Dates for "repeat": from the day after `start` up to `until` (max 60 copies, 90 days ahead). */
+export function repeatDates(start: string, mode: RepeatMode, until?: string) {
+  if (mode === "none" || !until || until <= start) return [];
+  const last = until < addDays(start, 90) ? until : addDays(start, 90);
+  return eachDate(addDays(start, 1), last)
+    .filter((date) => {
+      const day = new Date(`${date}T12:00:00.000Z`).getUTCDay();
+      if (mode === "weekdays") return day >= 1 && day <= 5;
+      if (mode === "monsat") return day >= 1 && day <= 6;
+      return true;
+    })
+    .slice(0, 60);
+}
+
+/** Copies a task (with Mum's pictures and PDFs, not the child's photos) to other days. */
+export async function copyTask(taskId: string, dates: string[]) {
+  const task = await prisma.task.findUnique({ where: { id: taskId }, include: { attachments: { where: { isProof: false } } } });
+  if (!task) throw new ApiError(404, "Task not found");
+  const unique = [...new Set(dates)].filter((date) => date !== formatDateOnly(task.assignedDate));
+  for (const date of unique) {
+    await prisma.task.create({
+      data: {
+        title: task.title,
+        description: task.description,
+        type: task.type,
+        subjectId: task.subjectId,
+        assignedDate: parseDateOnly(date),
+        isImportant: task.isImportant,
+        timerMinutes: task.timerMinutes,
+        createdById: task.createdById,
+        attachments: {
+          create: task.attachments.map((item) => ({
+            filePath: item.filePath,
+            fileName: item.fileName,
+            fileType: item.fileType,
+            kind: item.kind,
+            sizeBytes: item.sizeBytes,
+            content: item.content,
+          })),
+        },
+      },
+    });
+  }
+  return unique.length;
+}
+
+export async function bulkTasks(ids: string[], action: "move" | "delete", date?: string) {
+  if (action === "move") {
+    if (!date) throw new ApiError(400, "Choose a date");
+    const result = await prisma.task.updateMany({ where: { id: { in: ids } }, data: { assignedDate: parseDateOnly(date) } });
+    return result.count;
+  }
+  let count = 0;
+  for (const id of ids) {
+    await deleteTask(id).then(() => (count += 1)).catch(() => undefined);
+  }
+  return count;
 }
 
 function tally(tasks: TaskRecord[], childId: string) {
@@ -390,6 +541,64 @@ export async function progressReport(): Promise<ProgressReport> {
   };
 }
 
+export async function childRewards(childId: string): Promise<Rewards> {
+  const today = todayISO();
+  const tasks = await prisma.task.findMany({
+    where: { assignedDate: { lte: parseDateOnly(today) } },
+    select: { assignedDate: true, completions: { where: { childId }, select: { isCompleted: true } } },
+  });
+  const days = new Map<string, { assigned: number; completed: number }>();
+  for (const task of tasks) {
+    const date = formatDateOnly(task.assignedDate);
+    const day = days.get(date) ?? { assigned: 0, completed: 0 };
+    day.assigned += 1;
+    if (task.completions.some((item) => item.isCompleted)) day.completed += 1;
+    days.set(date, day);
+  }
+  let stars = 0;
+  for (const day of days.values()) {
+    stars += day.completed;
+    if (day.assigned > 0 && day.completed === day.assigned) stars += 2;
+  }
+  // Walk back from today. Today only counts once it is finished, so an
+  // unfinished today does not break yesterday's streak.
+  let streak = 0;
+  const dates = [...days.keys()].sort().reverse();
+  for (const date of dates) {
+    const day = days.get(date)!;
+    const finished = day.completed === day.assigned;
+    if (date === today && !finished) continue;
+    if (!finished) break;
+    streak += 1;
+  }
+  const week = eachDate(addDays(today, -7), today).map((date) => ({ date, ...(days.get(date) ?? { assigned: 0, completed: 0 }) }));
+  const given = await prisma.reward.aggregate({ where: { kind: "STARS", givenAt: { not: null } }, _sum: { target: true } });
+  const spent = given._sum.target ?? 0;
+  return { stars: Math.max(0, stars - spent), earned: stars, spent, streak, week };
+}
+
+export async function rewardGoals(rewards?: Rewards): Promise<RewardGoal[]> {
+  const current = rewards ?? (await childRewards(await getChildId()));
+  const items = await prisma.reward.findMany({ orderBy: [{ givenAt: { sort: "desc", nulls: "first" } }, { target: "asc" }] });
+  return items.map((item) => {
+    const have = item.kind === "STARS" ? current.stars : current.streak;
+    return {
+      id: item.id,
+      title: item.title,
+      kind: item.kind,
+      target: item.target,
+      givenAt: item.givenAt?.toISOString() ?? null,
+      unlocked: !item.givenAt && have >= item.target,
+      remaining: item.givenAt ? 0 : Math.max(0, item.target - have),
+    };
+  });
+}
+
+export async function mumMessage(): Promise<MumMessage> {
+  const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });
+  return { message: settings?.childMessage ?? "", at: settings?.childMessageAt?.toISOString() ?? null };
+}
+
 export async function dashboardData() {
   const report = await progressReport();
   const childId = await getChildId();
@@ -405,7 +614,36 @@ export async function dashboardData() {
     orderBy: { createdAt: "desc" },
     take: 5,
   });
+  const child = await student();
+  const [rewards, message, toReview, overdueCount] = await Promise.all([
+    childRewards(child.id),
+    mumMessage(),
+    prisma.task.findMany({
+      where: {
+        attachments: { some: { isProof: true } },
+        completions: { some: { childId: child.id, isCompleted: true, reviewStatus: null } },
+      },
+      include: taskInclude,
+      orderBy: { updatedAt: "desc" },
+      take: 10,
+    }),
+    prisma.task.count({
+      where: {
+        assignedDate: { lt: parseDateOnly(today) },
+        NOT: { completions: { some: { childId: child.id, isCompleted: true } } },
+      },
+    }),
+  ]);
+  const goals = await rewardGoals(rewards);
   return {
+    childName: child.name,
+    rewards,
+    message,
+    goals,
+    overdueCount,
+    toReview: toReview
+      .map((task) => serializeTask(task, child.id))
+      .sort((a, b) => (b.completion.completedAt ?? "").localeCompare(a.completion.completedAt ?? "")),
     stats: {
       total: report.totals.assigned,
       todayHomework: all.filter((task) => formatDateOnly(task.assignedDate) === today && task.type === "HOMEWORK").length,
@@ -492,8 +730,13 @@ export async function childHome() {
     }),
     prisma.appSetting.findUnique({ where: { id: "app" } }),
   ]);
+  const rewards = await childRewards(child.id);
+  const goals = await rewardGoals(rewards);
   return {
     name: child.name,
+    rewards,
+    goals,
+    message: { message: settings?.childMessage ?? "", at: settings?.childMessageAt?.toISOString() ?? null },
     today,
     yesterday,
     childCanReopenTasks: settings?.childCanReopenTasks ?? false,
@@ -504,9 +747,11 @@ export async function childHome() {
       today: report.today,
     },
     todayTasks: todayTasks.map((task) => serializeTask(task, child.id)),
+    // Keep yesterday's work that is still open, plus anything from yesterday the
+    // child finished today, so it stays on screen instead of vanishing on refresh.
     yesterdayTasks: yesterdayTasks
-      .filter((task) => !isTaskCompleted(task.completions, child.id))
-      .map((task) => serializeTask(task, child.id)),
+      .map((task) => serializeTask(task, child.id))
+      .filter((task) => !task.completion.isCompleted || (task.completion.completedAt !== null && todayISO(new Date(task.completion.completedAt)) === today)),
     importantTasks: importantTasks.map((task) => serializeTask(task, child.id)),
     notifications: notifications.map((item) => ({
       id: item.id,

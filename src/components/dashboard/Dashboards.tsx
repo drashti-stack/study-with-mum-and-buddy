@@ -2,15 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/client";
-import { formatLongDate, todayISO } from "@/lib/dates";
-import type { DashboardData, Task } from "@/lib/types";
+import { api, ApiClientError } from "@/lib/client";
+import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
+import type { DashboardData, MumMessage, RewardGoal, Rewards, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "@/components/tasks/TaskCard";
-import { ErrorBanner, ProgressBar, Spinner } from "@/components/ui";
+import { GoalsCard, RewardTiles, StickerChart } from "@/components/rewards/Rewards";
+import { PushToggle } from "@/components/ui/PushToggle";
+import { ReadAloud } from "@/components/ui/ReadAloud";
+import { buttonClass, ErrorBanner, inputClass, ProgressBar, Spinner } from "@/components/ui";
+import { notify } from "@/components/ui/Toast";
+
+// Child lists show what still needs doing first: to do, then in progress, then done.
+export function byProgress(tasks: Task[]) {
+  const rank = (task: Task) => (task.completion.isCompleted ? 2 : task.completion.startedAt ? 1 : 0);
+  return [...tasks].sort((a, b) => rank(a) - rank(b));
+}
 
 type ChildHome = {
   name: string;
+  rewards: Rewards;
+  goals: RewardGoal[];
+  message: MumMessage;
   today: string;
   childCanReopenTasks: boolean;
   stats: {
@@ -25,6 +38,58 @@ type ChildHome = {
   importantTasks: Task[];
 };
 
+function MessageForChild({ initial, childName }: { initial: MumMessage; childName: string }) {
+  const [saved, setSaved] = useState(initial);
+  const [text, setText] = useState(initial.message);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(message: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api<MumMessage>("/api/message", { method: "PUT", body: JSON.stringify({ message }) });
+      setSaved(next);
+      setText(next.message);
+      notify(next.message ? `Message sent to ${childName}` : "Message removed");
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not save the message");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-3xl bg-white p-5 shadow-sm dark:bg-[#243044]">
+      <div>
+        <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">💛 Message for {childName}</h2>
+        <p className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+          Shown at the top of {childName}&apos;s Today screen, with a button to hear it read aloud.
+          {saved.at ? ` Last sent ${formatDateTime(saved.at)}.` : ""}
+        </p>
+      </div>
+      <textarea
+        className={`${inputClass} min-h-24`}
+        value={text}
+        maxLength={300}
+        placeholder="Well done yesterday! Maths first today."
+        onChange={(event) => setText(event.target.value)}
+      />
+      <ErrorBanner message={error} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={buttonClass} disabled={busy || !text.trim() || text.trim() === saved.message} onClick={() => void save(text)}>
+          {busy ? "Sending" : "Send"}
+        </button>
+        {saved.message ? (
+          <button type="button" className="rounded-full bg-[#f3efe8] px-5 py-3 font-extrabold text-[#243044] dark:bg-[#2c3850] dark:text-[#f4efe6]" disabled={busy} onClick={() => void save("")}>
+            Remove
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 export function MotherDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
@@ -34,6 +99,18 @@ export function MotherDashboard() {
       .then(setData)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load the dashboard"));
   }, []);
+
+  function reviewed(next: Task) {
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            toReview: current.toReview.filter((task) => task.id !== next.id),
+            todayTasks: current.todayTasks.map((task) => (task.id === next.id ? next : task)),
+          }
+        : current,
+    );
+  }
 
   if (error) return <ErrorBanner message={error} />;
   if (!data) return <Spinner label="Loading dashboard" />;
@@ -47,11 +124,35 @@ export function MotherDashboard() {
     ["Exam tasks", data.stats.important, "/mother/exams", "bg-[#fff1c2] text-[#8a6a12]"],
   ] as const;
 
+  const statusGroups = [
+    {
+      key: "pending",
+      label: "To do",
+      tone: "bg-[#ffe4d4] text-[#9a4e2d]",
+      dot: "bg-[#e08a5c]",
+      tasks: data.todayTasks.filter((task) => !task.completion.isCompleted && !task.completion.startedAt),
+    },
+    {
+      key: "in-progress",
+      label: "In progress",
+      tone: "bg-[#d7ebff] text-[#1d4f86]",
+      dot: "bg-[#2f6fa8]",
+      tasks: data.todayTasks.filter((task) => !task.completion.isCompleted && task.completion.startedAt),
+    },
+    {
+      key: "completed",
+      label: "Completed",
+      tone: "bg-[#d8f3c8] text-[#3d6b24]",
+      dot: "bg-[#5a9a3a]",
+      tasks: data.todayTasks.filter((task) => task.completion.isCompleted),
+    },
+  ];
+
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-6 py-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)]">
-        <p className="text-sm font-extrabold text-[#2f6fa8]">Today</p>
-        <h1 className="mt-1 text-3xl font-extrabold text-[#243044]">{formatLongDate(todayISO())}</h1>
+      <section className="overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-6 py-5 shadow-[0_16px_40px_rgba(90,140,190,0.14)] dark:from-[#243044] dark:via-[#2c3850] dark:to-[#33405a]">
+        <p className="text-sm font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">Today</p>
+        <h1 className="mt-1 text-3xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{formatLongDate(todayISO())}</h1>
       </section>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {cards.map(([label, value, href, tone]) => (
@@ -61,22 +162,73 @@ export function MotherDashboard() {
           </Link>
         ))}
       </div>
-      <section className="rounded-3xl bg-gradient-to-r from-[#e7f3ff] to-[#fff8ee] p-5 shadow-sm">
+      {data.overdueCount > 0 ? (
+        <Link href="/mother/overdue" className="flex items-center justify-between gap-3 rounded-3xl bg-[#ffd6e0] p-5 font-extrabold text-[#9a3458] shadow-sm">
+          <span>
+            ⏰ {data.overdueCount} unfinished {data.overdueCount === 1 ? "task" : "tasks"} from earlier days
+          </span>
+          <span className="rounded-full bg-white/80 px-4 py-2 text-sm">Review</span>
+        </Link>
+      ) : null}
+      {data.toReview.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">📷 Photos to check ({data.toReview.length})</h2>
+          <p className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+            Tap “Looks good”, or “Ask to redo” to send it back to {data.childName} with a note.
+          </p>
+          {data.toReview.map((task) => (
+            <TaskCard key={task.id} task={task} audience="mother" onChange={reviewed} />
+          ))}
+        </section>
+      ) : null}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{data.childName}&apos;s rewards</h2>
+          <Link href="/mother/rewards" className="rounded-full bg-[#fff1c2] px-4 py-2 text-sm font-extrabold text-[#8a6a12]">
+            Treats
+          </Link>
+        </div>
+        <RewardTiles rewards={data.rewards} who={data.childName} />
+        <StickerChart week={data.rewards.week} />
+        <GoalsCard goals={data.goals} forMum />
+      </section>
+      <MessageForChild initial={data.message} childName={data.childName} />
+      <section className="rounded-3xl bg-gradient-to-r from-[#e7f3ff] to-[#fff8ee] p-5 shadow-sm dark:from-[#243044] dark:via-[#2c3850] dark:to-[#33405a]">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xl font-extrabold text-[#243044]">Daily progress</h2>
-          <span className="rounded-full bg-[#243044] px-3 py-1 text-lg font-extrabold text-white">{data.stats.today.percent}%</span>
+          <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">Daily progress</h2>
+          <span className="rounded-full bg-[#243044] px-3 py-1 text-lg font-extrabold text-white dark:bg-[#2f6fa8]">{data.stats.today.percent}%</span>
         </div>
         <ProgressBar percent={data.stats.today.percent} tone="bg-[#2f6fa8]" />
-        <p className="mt-2 text-sm font-bold text-[#5c6574]">
+        <p className="mt-2 text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
           {data.stats.today.completed} of {data.stats.today.assigned} tasks assigned today are finished.
         </p>
       </section>
       <section className="space-y-3">
-        <h2 className="text-xl font-extrabold text-[#243044]">Today’s tasks</h2>
-        {data.todayTasks.length === 0 ? <p className="rounded-3xl bg-[#fff8ee] p-6 font-bold text-[#7b8494]">Nothing is assigned for today.</p> : null}
-        {data.todayTasks.map((task) => (
-          <TaskCard key={task.id} task={task} audience="mother" />
-        ))}
+        <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">Today’s tasks</h2>
+        {data.todayTasks.length === 0 ? <p className="rounded-3xl bg-[#fff8ee] p-6 font-bold text-[#7b8494] dark:bg-[#1e2940] dark:text-[#b7c0ce]">Nothing is assigned for today.</p> : null}
+        {data.todayTasks.length > 0 ? (
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {statusGroups.map((group) => (
+              <a key={group.key} href={`#today-${group.key}`} className={`rounded-3xl p-3 text-center shadow-sm sm:p-4 ${group.tone}`}>
+                <p className="text-3xl font-extrabold">{group.tasks.length}</p>
+                <p className="text-xs font-extrabold opacity-80 sm:text-sm">{group.label}</p>
+              </a>
+            ))}
+          </div>
+        ) : null}
+        {statusGroups
+          .filter((group) => group.tasks.length > 0)
+          .map((group) => (
+            <div key={group.key} id={`today-${group.key}`} className="scroll-mt-4 space-y-3 pt-2">
+              <h3 className="flex items-center gap-2 text-lg font-extrabold text-[#243044] dark:text-[#f4efe6]">
+                <span className={`h-3 w-3 rounded-full ${group.dot}`} />
+                {group.label} ({group.tasks.length})
+              </h3>
+              {group.tasks.map((task) => (
+                <TaskCard key={task.id} task={task} audience="mother" onChange={reviewed} />
+              ))}
+            </div>
+          ))}
       </section>
     </div>
   );
@@ -112,6 +264,9 @@ export function ChildDashboard() {
         importantTasks: current.importantTasks.map(replace),
       };
     });
+    api<{ rewards: Rewards; goals: RewardGoal[] }>("/api/rewards/goals")
+      .then(({ rewards, goals }) => setData((current) => (current ? { ...current, rewards, goals } : current)))
+      .catch(() => undefined);
   }
 
   useEffect(() => {
@@ -139,6 +294,15 @@ export function ChildDashboard() {
           <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
       </section>
+      {data.message.message ? (
+        <section className="rounded-[2rem] border-4 border-[#ffd0e4] bg-white p-5 text-[#3c4454] shadow-sm dark:border-[#7a4b6a] dark:bg-[#243044] dark:text-[#f4efe6]">
+          <p className="text-sm font-extrabold text-[#9a3458] dark:text-[#f3a0b8]">💛 Message from Mum</p>
+          <p className="mt-2 whitespace-pre-wrap text-2xl font-extrabold leading-snug">{data.message.message}</p>
+          <ReadAloud text={`Message from Mum. ${data.message.message}`} label="Hear it" className="mt-3" />
+        </section>
+      ) : null}
+      <RewardTiles rewards={data.rewards} />
+      <GoalsCard goals={data.goals} />
       {allDone ? (
         <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#d8f3c8] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(90,140,190,0.12)]">
           <Starry className="mx-auto h-16 w-16" />
@@ -156,11 +320,15 @@ export function ChildDashboard() {
           </p>
         </section>
       ) : null}
-      {leftover.length > 0 ? (
+      {data.yesterdayTasks.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-2xl font-extrabold">Yesterday</h2>
-          <p className="font-bold text-[#b86a45]">{formatLongDate(data.yesterday)} still needs finishing.</p>
-          {leftover.map((task) => (
+          {leftover.length > 0 ? (
+            <p className="font-bold text-[#b86a45] dark:text-[#ffb48a]">{formatLongDate(data.yesterday)} still needs finishing.</p>
+          ) : (
+            <p className="font-bold text-[#3d6b24] dark:text-[#9be07a]">{formatLongDate(data.yesterday)} is all finished. Well done!</p>
+          )}
+          {byProgress(data.yesterdayTasks).map((task) => (
             <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
           ))}
         </section>
@@ -168,7 +336,7 @@ export function ChildDashboard() {
       <section className="space-y-3">
         <h2 className="text-2xl font-extrabold">Today’s work</h2>
         {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">Nothing for today. Time to play.</p> : null}
-        {data.todayTasks.map((task) => (
+        {byProgress(data.todayTasks).map((task) => (
           <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}
       </section>
@@ -186,6 +354,7 @@ export function ChildDashboard() {
           <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
         ))}
       </section>
+      <PushToggle hint="Want Buddy to remind you about homework?" offLabel="Remind me" onLabel="Buddy will remind you about homework on this phone." />
     </div>
   );
 }

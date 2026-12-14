@@ -93,6 +93,9 @@ function addDays(iso: string, days: number) {
 }
 
 async function main() {
+  await prisma.reward.deleteMany();
+  await prisma.taskTemplate.deleteMany();
+  await prisma.pushSubscription.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.taskCompletion.deleteMany();
   await prisma.attachment.deleteMany();

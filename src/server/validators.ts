@@ -7,6 +7,7 @@ export const taskSchema = z.object({
   subjectId: z.string().min(1, "Choose a subject"),
   assignedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date"),
   isImportant: z.boolean(),
+  timerMinutes: z.number().int().min(1, "Choose a time").max(240, "Keep it under 4 hours").nullable().optional().default(null),
 });
 
 export const storedUploadSchema = z.object({
@@ -21,8 +22,58 @@ export const subjectSchema = z.object({
   name: z.string().trim().min(1, "Type a subject name").max(60, "That name is too long"),
 });
 
-export const settingsSchema = z.object({
-  childCanReopenTasks: z.boolean(),
+export const settingsSchema = z
+  .object({
+    childCanReopenTasks: z.boolean(),
+    reminderHour: z.number().int().min(15).max(20),
+    reminderDays: z.array(z.number().int().min(0).max(6)).max(7),
+    remindersPaused: z.boolean(),
+  })
+  .partial();
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date");
+
+export const repeatSchema = z.object({
+  mode: z.enum(["none", "daily", "weekdays", "monsat"]),
+  until: isoDate.optional(),
+});
+
+export const copySchema = z.object({ dates: z.array(isoDate).min(1).max(60) });
+
+export const bulkSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1, "Choose at least one task").max(200),
+  action: z.enum(["move", "delete"]),
+  date: isoDate.optional(),
+});
+
+export const reviewSchema = z.object({
+  decision: z.enum(["approve", "redo"]),
+  note: z.string().trim().max(300, "Keep the note short").optional().default(""),
+});
+
+export const rewardSchema = z.object({
+  title: z.string().trim().min(1, "Name the treat").max(80, "That name is too long"),
+  kind: z.enum(["STARS", "STREAK"]),
+  target: z.number().int().min(1, "Choose a number").max(1000, "That number is too big"),
+});
+
+export const templateSchema = z.object({
+  name: z.string().trim().min(1, "Name the template").max(60, "That name is too long"),
+  title: z.string().trim().min(1, "Title is required").max(160),
+  description: z.string().max(8000).optional().default(""),
+  type: z.enum(["HOMEWORK", "CLASSWORK"]),
+  subjectId: z.string().min(1, "Choose a subject"),
+  isImportant: z.boolean(),
+  timerMinutes: z.number().int().min(1).max(240).nullable().optional().default(null),
+});
+
+export const messageSchema = z.object({
+  message: z.string().trim().max(300, "Keep the message short"),
+});
+
+export const pushSubscribeSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().min(1).max(300), auth: z.string().min(1).max(300) }),
 });
 
 export const completeSchema = z.object({

@@ -158,7 +158,7 @@ export function ImageGallery({ images }: { images: Attachment[] }) {
               setOpen(index);
             }}
             aria-label={`View ${image.fileName}`}
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:bg-[#1e2940] dark:border-[#3a465c]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.url} alt={image.fileName} className="aspect-[4/3] w-full object-cover" />
@@ -230,7 +230,7 @@ function PdfCard({ file }: { file: Attachment }) {
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#3a465c] dark:bg-[#243044]">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <p className="min-w-0 flex-1 truncate font-bold text-slate-800 dark:text-[#f4efe6]">{file.fileName}</p>
-        <button type="button" className="rounded-full bg-[#243044] p-2 text-white" onClick={() => void downloadAttachment(file)} aria-label={`Download ${file.fileName}`}>
+        <button type="button" className="rounded-full bg-[#243044] p-2 text-white dark:bg-[#2f6fa8]" onClick={() => void downloadAttachment(file)} aria-label={`Download ${file.fileName}`}>
           <Download className="h-5 w-5" />
         </button>
       </div>

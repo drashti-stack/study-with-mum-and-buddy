@@ -68,8 +68,8 @@ export function SubjectsManager() {
     <div className="mx-auto max-w-2xl space-y-5">
       <PageBanner title="Subjects" body="Add a subject, or remove one you no longer need." />
       <ErrorBanner message={error} />
-      {message ? <p className="font-bold text-emerald-700">{message}</p> : null}
-      <form onSubmit={add} className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm sm:flex-row">
+      {message ? <p className="font-bold text-emerald-700 dark:text-[#7fd6b4]">{message}</p> : null}
+      <form onSubmit={add} className="flex flex-col gap-3 rounded-3xl bg-white p-4 shadow-sm sm:flex-row dark:bg-[#243044]">
         <label className="flex-1">
           <span className="sr-only">New subject</span>
           <input
@@ -94,10 +94,10 @@ export function SubjectsManager() {
         {subjects.map((subject) => {
           const count = subject.taskCount ?? 0;
           return (
-            <li key={subject.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm">
+            <li key={subject.id} className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044]">
               <div className="flex items-center gap-3">
                 <Badge className={subjectTone(subject.name)}>{subject.name}</Badge>
-                <span className="text-sm font-bold text-slate-500">{count === 0 ? "No tasks" : count === 1 ? "1 task" : `${count} tasks`}</span>
+                <span className="text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">{count === 0 ? "No tasks" : count === 1 ? "1 task" : `${count} tasks`}</span>
               </div>
               <button type="button" onClick={() => setPending(subject)} className={iconButtonClass} aria-label={`Remove ${subject.name}`} title="Remove">
                 <Trash2 className="h-5 w-5" />

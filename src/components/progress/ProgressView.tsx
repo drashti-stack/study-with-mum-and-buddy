@@ -34,32 +34,32 @@ export function ProgressView({ audience }: { audience: "mother" | "child" }) {
         <PageBanner title="Progress" body={`Week of ${formatLongDate(report.week.start)} to ${formatLongDate(report.week.end)}`} />
       ) : (
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">My progress</h1>
-          <p className="text-slate-500">
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-[#f4efe6]">My progress</h1>
+          <p className="text-slate-500 dark:text-[#b7c0ce]">
             Week of {formatLongDate(report.week.start)} to {formatLongDate(report.week.end)}
           </p>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map(([label, value, tone]) => (
-          <div key={label} className={`rounded-3xl p-4 shadow-sm ${audience === "mother" ? tone : "bg-white"}`}>
-            <p className={`text-sm font-extrabold ${audience === "mother" ? "opacity-80" : "font-bold text-slate-500"}`}>{label}</p>
+          <div key={label} className={`rounded-3xl p-4 shadow-sm ${audience === "mother" ? tone : "bg-white text-[#3c4454] dark:bg-[#243044] dark:text-[#f4efe6]"}`}>
+            <p className={`text-sm font-extrabold ${audience === "mother" ? "opacity-80" : "font-bold text-slate-500 dark:text-[#b7c0ce]"}`}>{label}</p>
             <p className="mt-2 text-3xl font-extrabold">{value}</p>
           </div>
         ))}
       </div>
-      <div className="rounded-3xl bg-white p-5 shadow-sm">
+      <div className="rounded-3xl bg-white p-5 text-[#3c4454] shadow-sm dark:bg-[#243044] dark:text-[#f4efe6]">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-extrabold">Today</h2>
-          <span className="font-extrabold text-sky-700">{report.today.percent}%</span>
+          <span className="font-extrabold text-sky-700 dark:text-[#9ec9f5]">{report.today.percent}%</span>
         </div>
         <ProgressBar percent={report.today.percent} />
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-slate-500 dark:text-[#b7c0ce]">
           {report.today.completed} of {report.today.assigned} tasks finished today.
         </p>
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="h-80 rounded-3xl bg-white p-4 shadow-sm">
+        <div className="h-80 rounded-3xl bg-white p-4 text-[#3c4454] shadow-sm dark:bg-[#243044] dark:text-[#f4efe6]">
           <h2 className="mb-3 font-extrabold">This week</h2>
           <ResponsiveContainer width="100%" height="85%">
             <BarChart data={report.week.days.map((day) => ({ ...day, label: formatLongDate(day.date) }))}>
@@ -72,7 +72,7 @@ export function ProgressView({ audience }: { audience: "mother" | "child" }) {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="h-[28rem] rounded-3xl bg-white p-4 shadow-sm">
+        <div className="h-[28rem] rounded-3xl bg-white p-4 text-[#3c4454] shadow-sm dark:bg-[#243044] dark:text-[#f4efe6]">
           <h2 className="mb-3 font-extrabold">By subject</h2>
           <ResponsiveContainer width="100%" height="88%">
             <BarChart data={report.subjects} layout="vertical" margin={{ left: 4, right: 8 }}>

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { BookOpen, Home, LogOut, Moon, Star, Sun } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { BookOpen, Home, LogOut, Moon, Star, Sun, Type } from "lucide-react";
 import { APP_NAME } from "@/lib/brand";
 import { NavigationLoader } from "@/components/ui";
 import { Buddy } from "@/components/ui/Characters";
+import { Celebration } from "@/components/ui/Celebration";
 import { api } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
 
@@ -16,7 +17,37 @@ const links = [
   { href: "/child/exams", label: "Stars", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45]" },
 ];
 
+// "Large text" lives in localStorage so it stays on for this phone.
+const BIG_TEXT_KEY = "child-big-text";
+const bigTextListeners = new Set<() => void>();
+function subscribeBigText(listener: () => void) {
+  bigTextListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    bigTextListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+function setBigText(on: boolean) {
+  window.localStorage.setItem(BIG_TEXT_KEY, on ? "1" : "0");
+  bigTextListeners.forEach((listener) => listener());
+}
+
 export function ChildShell({ children }: { children: React.ReactNode }) {
+  const bigText = useSyncExternalStore(
+    subscribeBigText,
+    () => window.localStorage.getItem(BIG_TEXT_KEY) === "1",
+    () => false,
+  );
+
+  // Every size in the app is in rem, so changing the root font size scales the whole screen.
+  useEffect(() => {
+    document.documentElement.style.fontSize = bigText ? "118.75%" : "";
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [bigText]);
+
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -51,6 +82,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={`relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454] dark:bg-[#172033] dark:text-[#f4efe6] ${theme === "dark" ? "dark" : ""}`}>
       <NavigationLoader active={moving} />
+      <Celebration />
       <div className="pointer-events-none absolute -left-16 top-10 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
       <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
       <div className="pointer-events-none absolute bottom-10 right-16 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />
@@ -85,6 +117,17 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
         <header className="flex items-center justify-between gap-3 px-4 py-4">
           <p className="min-w-0 flex-1 truncate text-lg font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              aria-label={bigText ? "Normal text size" : "Large text"}
+              aria-pressed={bigText}
+              title={bigText ? "Normal text size" : "Large text"}
+              onClick={() => setBigText(!bigText)}
+              className={`inline-flex items-center gap-0.5 rounded-full p-3 font-extrabold shadow-sm ${bigText ? "bg-[#2f6fa8] text-white" : "bg-white text-[#5c6574] dark:bg-[#243044] dark:text-[#d5deea]"}`}
+            >
+              <Type className="h-5 w-5" />
+              <span className="text-xs">{bigText ? "−" : "+"}</span>
+            </button>
             <div className="flex rounded-full bg-white p-1 shadow-sm dark:bg-[#243044]" role="group" aria-label="Colour mode">
               <button
                 type="button"

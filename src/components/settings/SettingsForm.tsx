@@ -3,49 +3,128 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
+import type { ReminderSettings } from "@/lib/types";
+import { MenuSelect } from "@/components/ui/MenuSelect";
 import { buttonClass, ErrorBanner, PageBanner, Spinner } from "@/components/ui";
+import { PushToggle } from "@/components/ui/PushToggle";
+
+type Settings = ReminderSettings & { childCanReopenTasks: boolean };
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const HOURS = [15, 16, 17, 18, 19, 20];
+
+function hourLabel(hour: number) {
+  return `${hour > 12 ? hour - 12 : hour} pm`;
+}
 
 export function SettingsForm() {
-  const [allowed, setAllowed] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [settings, setSettings] = useState<Settings | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    api<{ childCanReopenTasks: boolean }>("/api/settings")
-      .then((data) => {
-        setAllowed(data.childCanReopenTasks);
-        setReady(true);
-      })
+    api<Settings>("/api/settings")
+      .then(setSettings)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load settings"));
   }, []);
 
-  async function save(next: boolean) {
-    setAllowed(next);
+  async function save(change: Partial<Settings>, done: string) {
+    if (!settings) return;
+    setSettings({ ...settings, ...change });
     setMessage("");
     setError("");
     try {
-      await api("/api/settings", { method: "PATCH", body: JSON.stringify({ childCanReopenTasks: next }) });
-      setMessage(next ? "Kiddo can reopen a finished task." : "Finished tasks stay finished.");
+      setSettings(await api<Settings>("/api/settings", { method: "PATCH", body: JSON.stringify(change) }));
+      setMessage(done);
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Could not save");
     }
   }
 
-  if (!ready && !error) return <Spinner label="Loading settings" />;
+  if (!settings && !error) return <Spinner label="Loading settings" />;
 
   return (
     <div className="max-w-2xl space-y-4">
-      <PageBanner title="Settings" body="Choose what Kahaan can change after a task is finished." />
+      <PageBanner title="Settings" body="Choose what Kahaan can change after a task is finished, and when Buddy sends reminders." />
       <ErrorBanner message={error} />
-      <label className="flex items-start gap-3 rounded-3xl bg-white p-5 shadow-sm">
-        <input type="checkbox" className="mt-1 h-5 w-5" checked={allowed} disabled={!ready} onChange={(event) => save(event.target.checked)} />
-        <span>
-          <span className="block font-extrabold">Allow completed tasks to be reopened</span>
-          <span className="mt-1 block text-slate-500">Off by default. Kiddo can mark work complete, and can only undo that when this is on.</span>
-        </span>
-      </label>
-      {message ? <p className="font-bold text-emerald-700">{message}</p> : null}
+      {settings ? (
+        <>
+          <label className="flex items-start gap-3 rounded-3xl bg-white p-5 shadow-sm dark:bg-[#243044]">
+            <input
+              type="checkbox"
+              className="mt-1 h-5 w-5"
+              checked={settings.childCanReopenTasks}
+              onChange={(event) =>
+                void save({ childCanReopenTasks: event.target.checked }, event.target.checked ? "Kiddo can reopen a finished task." : "Finished tasks stay finished.")
+              }
+            />
+            <span>
+              <span className="block font-extrabold">Allow completed tasks to be reopened</span>
+              <span className="mt-1 block text-slate-500 dark:text-[#b7c0ce]">
+                Kiddo can always undo a task marked done by mistake on the same day. Turn this on to also let them reopen tasks finished on earlier days.
+              </span>
+            </span>
+          </label>
+
+          <section className="space-y-4 rounded-3xl bg-white p-5 shadow-sm dark:bg-[#243044]">
+            <div>
+              <h2 className="text-lg font-extrabold">Homework reminders</h2>
+              <p className="text-sm text-slate-500 dark:text-[#b7c0ce]">
+                A phone notification for Kiddo when work is still unfinished. Kiddo turns it on with “Remind me” on the Today screen.
+              </p>
+            </div>
+            <label className="flex items-center gap-3 font-bold">
+              <input
+                type="checkbox"
+                className="h-5 w-5"
+                checked={settings.remindersPaused}
+                onChange={(event) => void save({ remindersPaused: event.target.checked }, event.target.checked ? "Reminders paused." : "Reminders are back on.")}
+              />
+              Pause reminders (holidays)
+            </label>
+            <div className={settings.remindersPaused ? "pointer-events-none space-y-4 opacity-50" : "space-y-4"}>
+              <div className="max-w-xs">
+                <MenuSelect
+                  label="Reminder time"
+                  value={String(settings.reminderHour)}
+                  onChange={(value) => void save({ reminderHour: Number(value) }, `Reminders will come around ${hourLabel(Number(value))}.`)}
+                  options={HOURS.map((hour) => ({ value: String(hour), label: `Around ${hourLabel(hour)}` }))}
+                />
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-bold text-slate-700 dark:text-[#d5deea]">On these days</p>
+                <div className="flex flex-wrap gap-2">
+                  {DAYS.map((label, day) => {
+                    const on = settings.reminderDays.includes(day);
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          void save(
+                            { reminderDays: on ? settings.reminderDays.filter((item) => item !== day) : [...settings.reminderDays, day] },
+                            "Reminder days saved.",
+                          )
+                        }
+                        className={`rounded-full px-4 py-2 font-extrabold ${on ? "bg-[#2f6fa8] text-white" : "bg-[#f3efe8] text-[#5c6574] dark:bg-[#2c3850] dark:text-[#b7c0ce]"}`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+      {message ? <p className="font-bold text-emerald-700 dark:text-[#7fd6b4]">{message}</p> : null}
+      <PushToggle
+        hint="Get a phone notification when Kiddo finishes a task."
+        offLabel="Turn on"
+        onLabel="You'll get a notification on this phone when Kiddo finishes a task."
+      />
       <Link href="/mother/subjects" className={`${buttonClass} w-fit`}>
         Add or remove subjects
       </Link>

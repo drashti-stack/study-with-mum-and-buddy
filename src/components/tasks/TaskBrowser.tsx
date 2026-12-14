@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
@@ -20,27 +20,66 @@ export function TaskBrowser({
   title,
   intro,
   importantOnly = false,
+  overdueOnly = false,
 }: {
   audience: "mother" | "child";
   title: string;
   intro: string;
   importantOnly?: boolean;
+  /** Unfinished tasks from earlier days, with no filters. */
+  overdueOnly?: boolean;
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [canReopen, setCanReopen] = useState(false);
   const [q, setQ] = useState("");
-  const [date, setDate] = useState(() => (importantOnly ? "" : todayISO()));
+  const [date, setDate] = useState(() => (importantOnly || overdueOnly ? "" : todayISO()));
   const [subjectId, setSubjectId] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
   const [important, setImportant] = useState(importantOnly ? "true" : "");
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<"list" | "search">("list");
   const [error, setError] = useState("");
   const router = useRouter();
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const pendingTask = tasks.find((task) => task.id === pendingDelete) ?? null;
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [moveDate, setMoveDate] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const selectable = audience === "mother";
+  const visibleSelected = tasks.filter((task) => selected.has(task.id));
+
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function bulk(action: "move" | "delete", target?: string) {
+    const ids = visibleSelected.map((task) => task.id);
+    if (ids.length === 0) return;
+    setBulkBusy(true);
+    setError("");
+    try {
+      const data = await api<{ count: number }>("/api/tasks/bulk", { method: "POST", body: JSON.stringify({ ids, action, date: target }) });
+      notify(action === "move" ? `Moved ${data.count} ${data.count === 1 ? "task" : "tasks"} to ${formatLongDate(target!)}` : `Deleted ${data.count} ${data.count === 1 ? "task" : "tasks"}`);
+      setSelected(new Set());
+      setConfirmBulkDelete(false);
+      setMoveDate("");
+      setReloadKey((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not update those tasks");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   useEffect(() => {
     api<{ subjects: Subject[] }>("/api/subjects")
@@ -55,6 +94,7 @@ export function TaskBrowser({
 
   useEffect(() => {
     const params = new URLSearchParams();
+    if (overdueOnly) params.set("overdue", "true");
     if (q.trim()) params.set("q", q.trim());
     if (date) params.set("date", date);
     if (subjectId) params.set("subjectId", subjectId);
@@ -72,7 +112,20 @@ export function TaskBrowser({
         .finally(() => setLoading(false));
     }, 200);
     return () => window.clearTimeout(handle);
-  }, [q, date, subjectId, type, status, important]);
+  }, [q, date, subjectId, type, status, important, overdueOnly, reloadKey]);
+
+  const defaultDate = importantOnly || overdueOnly ? "" : todayISO();
+  const activeFilters = [q.trim(), subjectId, type, status, importantOnly ? "" : important].filter(Boolean).length + (date !== defaultDate ? 1 : 0);
+  const tabbed = audience === "mother" && !overdueOnly;
+
+  function clearFilters() {
+    setQ("");
+    setDate(defaultDate);
+    setSubjectId("");
+    setType("");
+    setStatus("");
+    setImportant(importantOnly ? "true" : "");
+  }
 
   async function removeTask(id: string) {
     setDeleting(true);
@@ -93,7 +146,7 @@ export function TaskBrowser({
     <div className="space-y-5">
       {audience === "mother" ? (
         <PageBanner title={title} body={intro}>
-          {!importantOnly ? (
+          {overdueOnly ? null : !importantOnly ? (
             <button type="button" className={buttonClass} onClick={() => router.push(`/mother/tasks/new?n=${crypto.randomUUID()}`)}>
               <Plus className="h-5 w-5" />
               New task
@@ -113,7 +166,42 @@ export function TaskBrowser({
           </div>
         </div>
       )}
-      <div className="grid min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]">
+      {tabbed ? (
+        <div className="space-y-2 md:hidden">
+          <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-sm dark:bg-[#243044]" role="tablist" aria-label="Tasks view">
+            {(["list", "search"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={view === tab}
+                onClick={() => setView(tab)}
+                className={`flex items-center justify-center gap-2 rounded-full px-4 py-3 font-extrabold ${view === tab ? "bg-[#243044] text-white dark:bg-[#2f6fa8]" : "text-[#8b93a1]"}`}
+              >
+                {tab === "list" ? <ClipboardList className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+                {tab === "list" ? "Tasks" : "Search"}
+                {tab === "search" && activeFilters > 0 ? (
+                  <span className="rounded-full bg-[#ffe4d4] px-2 text-xs text-[#b86a45]">{activeFilters}</span>
+                ) : null}
+              </button>
+            ))}
+          </div>
+          {view === "list" ? (
+            <div className="flex items-center justify-between gap-2 px-2 text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+              <span className="min-w-0 truncate">
+                {date ? formatLongDate(date) : "Every day"}
+                {activeFilters > 0 ? ` · ${activeFilters} filter${activeFilters === 1 ? "" : "s"} on` : ""}
+              </span>
+              {activeFilters > 0 ? (
+                <button type="button" onClick={clearFilters} className="shrink-0 font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">
+                  Clear
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <div className={`${overdueOnly ? "hidden" : tabbed && view === "list" ? "hidden md:grid" : "grid"} min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]`}>
         <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
         <DateField value={date} onChange={setDate} allowClear />
         <MenuSelect
@@ -154,11 +242,51 @@ export function TaskBrowser({
             ]}
           />
         )}
+        {tabbed && activeFilters > 0 ? (
+          <button type="button" onClick={clearFilters} className="rounded-full bg-[#fff8ee] px-4 py-3 font-extrabold text-[#2f6fa8] md:hidden dark:bg-[#1e2940] dark:text-[#9ec9f5]">
+            Clear filters
+          </button>
+        ) : null}
       </div>
       <ErrorBanner message={error} />
       {loading ? <Spinner label="Loading tasks" /> : null}
       {!loading && tasks.length === 0 ? (
-        <EmptyState title="No data available" body="Nothing matches these filters yet. Try another filter, or add a task." />
+        overdueOnly ? (
+          <EmptyState title="Nothing overdue 🎉" body="Every task from earlier days is finished." />
+        ) : (
+          <EmptyState title="No data available" body="Nothing matches these filters yet. Try another filter, or add a task." />
+        )
+      ) : null}
+      {selectable && !loading && tasks.length > 0 ? (
+        <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-3xl bg-white p-3 shadow-[0_8px_24px_rgba(36,48,68,0.12)] dark:bg-[#243044]">
+          <label className="inline-flex items-center gap-2 px-1 font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
+            <input
+              type="checkbox"
+              className="h-5 w-5"
+              checked={visibleSelected.length === tasks.length}
+              onChange={(event) => setSelected(event.target.checked ? new Set(tasks.map((task) => task.id)) : new Set())}
+            />
+            {visibleSelected.length ? `${visibleSelected.length} selected` : "Select all"}
+          </label>
+          {visibleSelected.length > 0 ? (
+            <>
+              <button type="button" disabled={bulkBusy} onClick={() => void bulk("move", todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-2 font-extrabold text-[#1d4f86] disabled:opacity-60">
+                Move to today
+              </button>
+              <div className="min-w-44 flex-1 sm:flex-none">
+                <DateField value={moveDate} onChange={setMoveDate} allowClear />
+              </div>
+              <button type="button" disabled={bulkBusy || !moveDate} onClick={() => void bulk("move", moveDate)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white disabled:opacity-50 dark:bg-[#2f6fa8]">
+                Move
+              </button>
+              <button type="button" disabled={bulkBusy} onClick={() => setConfirmBulkDelete(true)} className="inline-flex items-center gap-1 rounded-full bg-[#ffd6e0] px-4 py-2 font-extrabold text-[#9a3458] disabled:opacity-60">
+                <Trash2 className="h-4 w-4" /> Delete
+              </button>
+            </>
+          ) : overdueOnly ? (
+            <span className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">Tick tasks to move them to today or delete them.</span>
+          ) : null}
+        </div>
       ) : null}
       {!loading && tasks.length > 0 && audience === "child" ? (
         <div className="grid gap-4">
@@ -176,9 +304,10 @@ export function TaskBrowser({
         <>
         <div className="grid gap-3 md:hidden">
           {tasks.map((task) => (
-            <article key={task.id} className="rounded-3xl bg-white p-4 shadow-sm">
+            <article key={task.id} className={`rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044] ${selected.has(task.id) ? "ring-2 ring-[#2f6fa8]" : ""}`}>
               <div className="flex items-start justify-between gap-3">
-                <Link href={`/mother/tasks/${task.id}`} className="min-w-0 font-extrabold text-[#3c4454]">
+                <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={selected.has(task.id)} onChange={() => toggle(task.id)} aria-label={`Select ${task.title}`} />
+                <Link href={`/mother/tasks/${task.id}`} className="min-w-0 flex-1 font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
                   {task.isImportant ? "★ " : ""}
                   {task.title}
                 </Link>
@@ -186,7 +315,7 @@ export function TaskBrowser({
                   {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
                 </Badge>
               </div>
-              <p className="mt-2 text-sm font-bold text-slate-500">
+              <p className="mt-2 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
                 {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
               </p>
               <div className="mt-3">
@@ -203,10 +332,13 @@ export function TaskBrowser({
             </article>
           ))}
         </div>
-        <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm md:block">
+        <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm md:block dark:bg-[#243044]">
           <table className="min-w-[860px] w-full text-left text-sm">
-            <thead className="border-b border-slate-100 text-slate-500">
+            <thead className="border-b border-slate-100 text-slate-500 dark:text-[#b7c0ce] dark:border-[#3a465c]">
               <tr>
+                <th className="w-10 px-4 py-3 font-bold">
+                  <span className="sr-only">Select</span>
+                </th>
                 <th className="px-4 py-3 font-bold">Task</th>
                 <th className="px-4 py-3 font-bold">Type</th>
                 <th className="px-4 py-3 font-bold">Subject</th>
@@ -218,9 +350,12 @@ export function TaskBrowser({
             </thead>
             <tbody>
               {tasks.map((task) => (
-                <tr key={task.id} className="border-b border-slate-50">
+                <tr key={task.id} className={`border-b border-slate-50 dark:border-[#2c3850] ${selected.has(task.id) ? "bg-[#e7f3ff]" : ""}`}>
                   <td className="px-4 py-3">
-                    <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8]">
+                    <input type="checkbox" className="h-5 w-5" checked={selected.has(task.id)} onChange={() => toggle(task.id)} aria-label={`Select ${task.title}`} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8] dark:text-[#f4efe6]">
                       {task.title}
                     </Link>
                     {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
@@ -249,6 +384,15 @@ export function TaskBrowser({
         </div>
         </>
       ) : null}
+      <ConfirmDialog
+        open={confirmBulkDelete}
+        title={`Delete ${visibleSelected.length} ${visibleSelected.length === 1 ? "task" : "tasks"}?`}
+        body="They will be removed, including their pictures, PDFs and photos."
+        confirmLabel="Delete"
+        busy={bulkBusy}
+        onClose={() => setConfirmBulkDelete(false)}
+        onConfirm={() => void bulk("delete")}
+      />
       <ConfirmDialog
         open={pendingTask != null}
         title="Delete this task?"

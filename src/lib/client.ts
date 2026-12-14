@@ -24,3 +24,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return data as T;
 }
+
+/** Fired after notifications are read, so the bell and the notifications page stay in step without a refresh. */
+export const NOTIFICATIONS_CHANGED = "notifications:changed";
+
+export function announceNotificationsChanged(source?: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED, { detail: source }));
+}
