@@ -4,6 +4,24 @@ import { handleError } from "@/server/errors";
 import { pushTo } from "@/server/push";
 import { addDays, APP_TIMEZONE, parseDateOnly, todayISO } from "@/lib/dates";
 
+// A few friendly lines so the reminder doesn't read the same every day.
+const CHEERS = [
+  "Please check the app, champ! 💪",
+  "Open the app and let's go, champ! 🚀",
+  "Buddy is waiting for you, champ! 🐻",
+  "You can do it, champ! Check the app. ⭐",
+];
+
+function reminderMessage(name: string, pending: number, today: string) {
+  const cheer = CHEERS[Number(today.slice(8, 10)) % CHEERS.length];
+  const left = pending === 1 ? "1 task is waiting." : `${pending} tasks are waiting.`;
+  return {
+    title: `📚 It's your homework time, ${name}!`,
+    body: `${cheer} ${left}`,
+    url: "/child",
+  };
+}
+
 type Context = { params: Promise<{ hour: string }> };
 
 /**
@@ -39,11 +57,7 @@ export async function GET(request: Request, context: Context) {
         },
       });
       if (pending === 0) continue;
-      await pushTo([child.id], {
-        title: `Hi ${child.name}! 📚`,
-        body: pending === 1 ? "You have 1 task to finish. Buddy is waiting!" : `You have ${pending} tasks to finish. Buddy is waiting!`,
-        url: "/child",
-      });
+      await pushTo([child.id], reminderMessage(child.name, pending, today));
       sent += 1;
     }
     return NextResponse.json({ ok: true, sent });
