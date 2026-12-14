@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REMINDER_SLOT_IDS } from "@/lib/reminders";
 
 export const taskSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(160, "Title is too long"),
@@ -25,7 +26,7 @@ export const subjectSchema = z.object({
 export const settingsSchema = z
   .object({
     childCanReopenTasks: z.boolean(),
-    reminderHour: z.number().int().min(15).max(20),
+    reminderTimes: z.array(z.enum(REMINDER_SLOT_IDS)).max(REMINDER_SLOT_IDS.length),
     reminderDays: z.array(z.number().int().min(0).max(6)).max(7),
     remindersPaused: z.boolean(),
   })

@@ -98,7 +98,8 @@ export type TaskTemplate = {
 };
 
 export type ReminderSettings = {
-  reminderHour: number;
+  /** Slot ids like "1445" and "1500"; see src/lib/reminders.ts */
+  reminderTimes: string[];
   /** 0 = Sunday … 6 = Saturday */
   reminderDays: number[];
   remindersPaused: boolean;

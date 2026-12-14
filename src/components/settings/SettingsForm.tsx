@@ -4,18 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
 import type { ReminderSettings } from "@/lib/types";
-import { MenuSelect } from "@/components/ui/MenuSelect";
+import { REMINDER_SLOTS, slotLabel } from "@/lib/reminders";
 import { buttonClass, ErrorBanner, PageBanner, Spinner } from "@/components/ui";
 import { PushToggle } from "@/components/ui/PushToggle";
 
 type Settings = ReminderSettings & { childCanReopenTasks: boolean };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const HOURS = [15, 16, 17, 18, 19, 20];
-
-function hourLabel(hour: number) {
-  return `${hour > 12 ? hour - 12 : hour} pm`;
-}
 
 export function SettingsForm() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -83,13 +78,32 @@ export function SettingsForm() {
               Pause reminders (holidays)
             </label>
             <div className={settings.remindersPaused ? "pointer-events-none space-y-4 opacity-50" : "space-y-4"}>
-              <div className="max-w-xs">
-                <MenuSelect
-                  label="Reminder time"
-                  value={String(settings.reminderHour)}
-                  onChange={(value) => void save({ reminderHour: Number(value) }, `Reminders will come around ${hourLabel(Number(value))}.`)}
-                  options={HOURS.map((hour) => ({ value: String(hour), label: `Around ${hourLabel(hour)}` }))}
-                />
+              <div>
+                <p className="mb-2 text-sm font-bold text-slate-700 dark:text-[#d5deea]">At these times (tick as many as you like)</p>
+                <div className="flex flex-wrap gap-2">
+                  {REMINDER_SLOTS.map((slot) => {
+                    const on = settings.reminderTimes.includes(slot.id);
+                    const next = on
+                      ? settings.reminderTimes.filter((item) => item !== slot.id)
+                      : REMINDER_SLOTS.map((item) => item.id).filter((id) => id === slot.id || settings.reminderTimes.includes(id));
+                    return (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          void save(
+                            { reminderTimes: next },
+                            next.length ? `Reminders at ${next.map(slotLabel).join(" and ")}.` : "No reminder times are ticked, so none will be sent.",
+                          )
+                        }
+                        className={`rounded-full px-4 py-2 font-extrabold ${on ? "bg-[#2f6fa8] text-white" : "bg-[#f3efe8] text-[#5c6574] dark:bg-[#2c3850] dark:text-[#b7c0ce]"}`}
+                      >
+                        {slot.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div>
                 <p className="mb-2 text-sm font-bold text-slate-700 dark:text-[#d5deea]">On these days</p>

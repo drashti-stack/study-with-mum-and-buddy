@@ -46,8 +46,8 @@ model AppSetting {
   childCanReopenTasks Boolean   @default(false) @map("child_can_reopen_tasks")
   childMessage        String    @default("") @map("child_message")
   childMessageAt      DateTime? @map("child_message_at")
-  // Daily reminder: hour in the app timezone (15–20), weekdays as "0,1,..." with 0 = Sunday, and a holiday pause.
-  reminderHour        Int       @default(16) @map("reminder_hour")
+  // Reminders: times in the app timezone as "1445,1500" (see src/lib/reminders.ts), weekdays as "0,1,..." with 0 = Sunday, and a holiday pause.
+  reminderTimes       String    @default("1445,1500") @map("reminder_times")
   reminderDays        String    @default("1,2,3,4,5,6") @map("reminder_days")
   remindersPaused     Boolean   @default(false) @map("reminders_paused")
   updatedAt           DateTime  @updatedAt @map("updated_at")

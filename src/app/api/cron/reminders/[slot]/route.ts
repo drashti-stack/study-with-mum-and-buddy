@@ -3,6 +3,7 @@ import { prisma } from "@/server/db";
 import { handleError } from "@/server/errors";
 import { pushTo } from "@/server/push";
 import { addDays, APP_TIMEZONE, parseDateOnly, todayISO } from "@/lib/dates";
+import { isReminderSlot, parseReminderTimes } from "@/lib/reminders";
 
 // A few friendly lines so the reminder doesn't read the same every day.
 const CHEERS = [
@@ -22,11 +23,11 @@ function reminderMessage(name: string, pending: number, today: string) {
   };
 }
 
-type Context = { params: Promise<{ hour: string }> };
+type Context = { params: Promise<{ slot: string }> };
 
 /**
- * After-school reminder. vercel.json runs one daily job per time slot (3 pm–8 pm in the app's timezone);
- * only the slot Mum chose in Settings sends, on the days she ticked, unless reminders are paused.
+ * After-school reminder. vercel.json runs one daily job per time slot (2:45 pm–8 pm in the app's timezone);
+ * the slots Mum ticked in Settings send, on the days she ticked, unless reminders are paused.
  * Vercel sends `Authorization: Bearer $CRON_SECRET`; anything else is refused.
  */
 export async function GET(request: Request, context: Context) {
@@ -35,15 +36,16 @@ export async function GET(request: Request, context: Context) {
     if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
       return NextResponse.json({ error: "Not allowed" }, { status: 401 });
     }
-    const { hour } = await context.params;
+    const { slot } = await context.params;
+    if (!isReminderSlot(slot)) return NextResponse.json({ error: "Unknown reminder time" }, { status: 404 });
     const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });
-    const chosenHour = settings?.reminderHour ?? 16;
+    const chosen = parseReminderTimes(settings?.reminderTimes ?? "1445,1500");
     const days = (settings?.reminderDays ?? "1,2,3,4,5,6").split(",").map(Number);
     const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(
       new Intl.DateTimeFormat("en-US", { timeZone: APP_TIMEZONE, weekday: "short" }).format(new Date()),
     );
     if (settings?.remindersPaused) return NextResponse.json({ ok: true, skipped: "paused" });
-    if (Number(hour) !== chosenHour) return NextResponse.json({ ok: true, skipped: "not this time" });
+    if (!chosen.includes(slot)) return NextResponse.json({ ok: true, skipped: "not this time" });
     if (!days.includes(weekday)) return NextResponse.json({ ok: true, skipped: "not today" });
 
     const today = todayISO();

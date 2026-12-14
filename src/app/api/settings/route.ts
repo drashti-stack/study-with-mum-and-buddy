@@ -3,13 +3,14 @@ import { requireMother, requireUser } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { assertSameOrigin, handleError } from "@/server/errors";
 import { settingsSchema } from "@/server/validators";
+import { parseReminderTimes } from "@/lib/reminders";
 
 type Record = Awaited<ReturnType<typeof prisma.appSetting.upsert>>;
 
 function shape(record: Record) {
   return {
     childCanReopenTasks: record.childCanReopenTasks,
-    reminderHour: record.reminderHour,
+    reminderTimes: parseReminderTimes(record.reminderTimes),
     reminderDays: record.reminderDays
       .split(",")
       .map(Number)
@@ -35,7 +36,7 @@ export async function PATCH(request: Request) {
     const input = settingsSchema.parse(await request.json());
     const data = {
       ...(input.childCanReopenTasks === undefined ? {} : { childCanReopenTasks: input.childCanReopenTasks }),
-      ...(input.reminderHour === undefined ? {} : { reminderHour: input.reminderHour }),
+      ...(input.reminderTimes === undefined ? {} : { reminderTimes: parseReminderTimes(input.reminderTimes.join(",")).join(",") }),
       ...(input.reminderDays === undefined ? {} : { reminderDays: [...new Set(input.reminderDays)].sort().join(",") }),
       ...(input.remindersPaused === undefined ? {} : { remindersPaused: input.remindersPaused }),
     };
