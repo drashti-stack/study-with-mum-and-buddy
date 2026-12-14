@@ -31,3 +31,24 @@ export const NOTIFICATIONS_CHANGED = "notifications:changed";
 export function announceNotificationsChanged(source?: string) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED, { detail: source }));
 }
+
+/**
+ * Signs out and stops phone notifications on this browser, so the next person
+ * to use it (or nobody) does not keep getting reminders meant for this account.
+ */
+export async function logOut() {
+  let endpoint: string | undefined;
+  try {
+    if ("serviceWorker" in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      const subscription = await registration?.pushManager.getSubscription();
+      if (subscription) {
+        endpoint = subscription.endpoint;
+        await subscription.unsubscribe().catch(() => undefined);
+      }
+    }
+  } catch {
+    // Notifications are optional: never let them block signing out.
+  }
+  await api("/api/auth/logout", { method: "POST", body: JSON.stringify(endpoint ? { endpoint } : {}) });
+}

@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { APP_NAME } from "@/lib/brand";
-import { announceNotificationsChanged, api, NOTIFICATIONS_CHANGED } from "@/lib/client";
+import { announceNotificationsChanged, api, logOut, NOTIFICATIONS_CHANGED } from "@/lib/client";
 import type { AppNotification, SessionUser } from "@/lib/types";
 import { NavigationLoader } from "@/components/ui";
 import { Toaster } from "@/components/ui/Toast";
@@ -115,7 +115,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
-    await api("/api/auth/logout", { method: "POST" });
+    await logOut();
     router.push("/login");
     router.refresh();
   }

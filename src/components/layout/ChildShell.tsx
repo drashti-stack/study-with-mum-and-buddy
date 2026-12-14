@@ -8,7 +8,7 @@ import { APP_NAME } from "@/lib/brand";
 import { NavigationLoader } from "@/components/ui";
 import { Buddy } from "@/components/ui/Characters";
 import { Celebration } from "@/components/ui/Celebration";
-import { api } from "@/lib/client";
+import { api, logOut } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
 
 const links = [
@@ -74,7 +74,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   async function logout() {
-    await api("/api/auth/logout", { method: "POST" });
+    await logOut();
     router.push("/login");
     router.refresh();
   }
