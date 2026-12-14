@@ -227,7 +227,26 @@ export function TaskBrowser({
           ) : null}
         </div>
       ) : null}
-      <div className={`${overdueOnly || listOnly ? "hidden" : tabbed && view === "list" ? "hidden md:grid" : "grid"} min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]`}>
+      {audience === "child" ? (
+        <div className="grid grid-cols-3 gap-2 rounded-full bg-white p-1 shadow-sm dark:bg-[#243044]" role="group" aria-label="Show">
+          {[
+            { value: "", label: "All", on: "bg-[#243044] text-white dark:bg-[#f4efe6] dark:text-[#243044]" },
+            { value: "pending", label: "Pending", on: "bg-[#e08a5c] text-white" },
+            { value: "completed", label: "Done", on: "bg-[#2f8a6f] text-white" },
+          ].map((item) => (
+            <button
+              key={item.value || "all"}
+              type="button"
+              aria-pressed={status === item.value}
+              onClick={() => setStatus(item.value)}
+              className={`whitespace-nowrap rounded-full px-2 py-3 text-base font-extrabold sm:text-lg ${status === item.value ? item.on : "text-[#5c6574] dark:text-[#d5deea]"}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className={`${overdueOnly || listOnly || audience === "child" ? "hidden" : tabbed && view === "list" ? "hidden md:grid" : "grid"} min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]`}>
         <input
           className={`${inputClass} ${searchPage ? "sm:col-span-2 xl:col-span-3" : ""}`}
           placeholder={searchPage ? "Search task titles and notes" : "Search"}
@@ -328,6 +347,7 @@ export function TaskBrowser({
               task={task}
               audience="child"
               canReopen={canReopen}
+              compact
               onChange={(next) => setTasks((current) => current.map((item) => (item.id === next.id ? next : item)))}
             />
           ))}

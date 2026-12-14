@@ -277,7 +277,9 @@ export function ChildDashboard() {
 
   if (error) return <ErrorBanner message={error} />;
   if (!data) return <Spinner label="Getting your work ready" />;
-  const stars = data.importantTasks.filter((task) => !task.completion.isCompleted);
+  // Star tasks already shown under Today or Yesterday are not repeated here.
+  const shownAbove = new Set([...data.todayTasks, ...data.yesterdayTasks].map((task) => task.id));
+  const stars = data.importantTasks.filter((task) => !task.completion.isCompleted && !shownAbove.has(task.id));
   const leftover = data.yesterdayTasks.filter((task) => !task.completion.isCompleted);
   const todayFinished = data.todayTasks.every((task) => task.completion.isCompleted);
   const yesterdayWaiting = todayFinished && leftover.length > 0;
@@ -329,7 +331,7 @@ export function ChildDashboard() {
             <p className="font-bold text-[#3d6b24] dark:text-[#9be07a]">{formatLongDate(data.yesterday)} is all finished. Well done!</p>
           )}
           {byProgress(data.yesterdayTasks).map((task) => (
-            <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
+            <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
           ))}
         </section>
       ) : null}
@@ -337,7 +339,7 @@ export function ChildDashboard() {
         <h2 className="text-2xl font-extrabold">Today’s work</h2>
         {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">Nothing for today. Time to play.</p> : null}
         {byProgress(data.todayTasks).map((task) => (
-          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
+          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
         ))}
       </section>
       <section className="space-y-3">
@@ -349,9 +351,13 @@ export function ChildDashboard() {
             See all
           </Link>
         </div>
-        {stars.length === 0 ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">No star work right now.</p> : null}
+        {stars.length === 0 ? (
+          <p className="rounded-[2rem] bg-white p-5 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">
+            {data.importantTasks.some((task) => !task.completion.isCompleted) ? "Your star work is in the list above." : "No star work right now."}
+          </p>
+        ) : null}
         {stars.map((task) => (
-          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} onChange={apply} />
+          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
         ))}
       </section>
       <PushToggle hint="Want Buddy to remind you about homework?" offLabel="Remind me" onLabel="Buddy will remind you about homework on this phone." />

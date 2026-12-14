@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Copy, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Pencil, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { addDays, formatLongDate, todayISO } from "@/lib/dates";
 import { DateField } from "@/components/ui/DateField";
@@ -75,6 +75,15 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
 
   return (
     <div className="space-y-4">
+      {audience === "child" ? (
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/child"))}
+          className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-3 font-extrabold text-[#3c4454] shadow-sm dark:bg-[#243044] dark:text-[#f4efe6]"
+        >
+          <ArrowLeft className="h-5 w-5" /> Back
+        </button>
+      ) : null}
       {audience === "mother" ? (
         <div className="flex flex-wrap gap-2">
           <Link href={`/mother/tasks/${id}/edit`} className={iconButtonClass} aria-label="Edit task" title="Edit">

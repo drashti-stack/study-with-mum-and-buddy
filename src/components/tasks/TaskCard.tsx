@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Clock3, Download, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
+import { Camera, CheckCircle2, Clock3, Download, Paperclip, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import { compressPhoto } from "@/lib/image";
@@ -29,11 +29,14 @@ export function TaskCard({
   task,
   audience,
   canReopen,
+  compact,
   onChange,
 }: {
   task: Task;
   audience: "mother" | "child";
   canReopen?: boolean;
+  /** In a list: files open on the task's own page instead of filling the card. */
+  compact?: boolean;
   onChange?: (task: Task) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,7 @@ export function TaskCard({
   // Same rule as the server: a task marked done today can always be undone.
   const doneToday = task.completion.completedAt != null && todayISO(new Date(task.completion.completedAt)) === todayISO();
   const canUndo = canReopen || doneToday;
+  const filesHere = !(child && compact);
   const took = timeTaken(task.completion.startedAt, task.completion.completedAt);
 
   useEffect(() => {
@@ -137,12 +141,12 @@ export function TaskCard({
 
   return (
     <article
-      className={`rounded-[2rem] bg-white p-5 shadow-[0_10px_30px_rgba(120,100,70,0.06)] dark:bg-[#243044] dark:shadow-[0_10px_30px_rgba(0,0,0,0.22)] ${
-        child ? `border-l-8 ${CHILD_STATUS[status].border}` : ""
+      className={`rounded-[2rem] bg-white shadow-[0_10px_30px_rgba(120,100,70,0.06)] dark:bg-[#243044] dark:shadow-[0_10px_30px_rgba(0,0,0,0.22)] ${
+        child ? `border-l-[6px] p-4 sm:p-5 ${CHILD_STATUS[status].border}` : "p-5"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
+        <div className={`space-y-2 ${child ? "w-full" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
             <Badge className={task.type === "HOMEWORK" ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#d5f5ea] text-[#1f7a68]"}>
@@ -159,20 +163,23 @@ export function TaskCard({
               </Badge>
             ) : null}
           </div>
-          <h3 className="flex items-start gap-2 text-xl font-extrabold text-slate-900 dark:text-[#f4efe6]">
-            {child ? <SubjectMascot name={task.subject.name} className="h-12 w-12 shrink-0" /> : null}
-            <Link href={href} className="min-w-0 hover:text-sky-700 dark:hover:text-[#9ec9f5]">
+          <h3 className="flex items-center gap-2 text-xl font-extrabold leading-snug text-slate-900 dark:text-[#f4efe6]">
+            {child ? <SubjectMascot name={task.subject.name} className="h-11 w-11 shrink-0" /> : null}
+            <Link href={href} className="min-w-0 break-words hover:text-sky-700 dark:hover:text-[#9ec9f5]">
               {task.title}
             </Link>
           </h3>
-          <p className="text-sm font-semibold text-slate-500 dark:text-[#b7c0ce]">{formatLongDate(task.assignedDate)}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-500 dark:text-[#b7c0ce]">{formatLongDate(task.assignedDate)}</p>
+            {child ? (
+              <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-extrabold ${CHILD_STATUS[status].badge}`}>
+                {status === "done" ? <CheckCircle2 className="h-5 w-5" /> : status === "doing" ? <Play className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />}
+                {CHILD_STATUS[status].label}
+              </span>
+            ) : null}
+          </div>
         </div>
-        {child ? (
-          <span className={`inline-flex flex-col items-center rounded-3xl px-4 py-2 text-sm font-extrabold ${CHILD_STATUS[status].badge}`}>
-            {status === "done" ? <CheckCircle2 className="h-8 w-8" /> : status === "doing" ? <Play className="h-8 w-8" /> : <Clock3 className="h-8 w-8" />}
-            {CHILD_STATUS[status].label}
-          </span>
-        ) : task.completion.isCompleted ? (
+        {child ? null : task.completion.isCompleted ? (
           <Badge className="bg-[#d5f5ea] text-[#1f7a68]">
             <CheckCircle2 className="h-4 w-4" /> Completed
           </Badge>
@@ -187,10 +194,21 @@ export function TaskCard({
         )}
       </div>
       {task.description ? (
-        <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-50 px-4 py-3 text-slate-700 dark:bg-[#1e2940] dark:text-[#e6ebf2]">{task.description}</p>
+        <div className="mt-3 rounded-2xl bg-slate-50 px-4 py-3 text-slate-700 dark:bg-[#1e2940] dark:text-[#e6ebf2]">
+          <p className={`whitespace-pre-wrap break-words ${compact && child ? "line-clamp-4" : ""}`}>{task.description}</p>
+        </div>
       ) : null}
-      {child ? <ReadAloud text={readText} className="mt-4" /> : null}
-      {task.attachments.length > 0 ? (
+      {child ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ReadAloud text={readText} />
+          {!filesHere && task.attachments.length > 0 ? (
+            <Link href={href} className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] shadow-sm">
+              <Paperclip className="h-5 w-5" /> {task.attachments.length === 1 ? "1 file" : `${task.attachments.length} files`}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      {filesHere && task.attachments.length > 0 ? (
         <button
           type="button"
           disabled={savingFiles}
@@ -204,10 +222,12 @@ export function TaskCard({
           {savingFiles ? "Saving" : "Download all"}
         </button>
       ) : null}
-      <div className="mt-4 space-y-4">
-        <ImageGallery images={images} />
-        <PdfList files={pdfs} />
-      </div>
+      {filesHere ? (
+        <div className="mt-4 space-y-4">
+          <ImageGallery images={images} />
+          <PdfList files={pdfs} />
+        </div>
+      ) : null}
       {task.completion.reviewStatus === "REDO" && !task.completion.isCompleted ? (
         <div className="mt-4 rounded-3xl border-2 border-[#ffb48a] bg-[#fff4ec] p-4 text-[#9a4e2d] dark:bg-[#3a2a24] dark:text-[#ffcfb0]">
           <p className="flex items-center gap-2 text-lg font-extrabold">

@@ -145,9 +145,10 @@ export function ChildWeek() {
             type="button"
             aria-pressed={show === item.value}
             onClick={() => setShow(item.value)}
-            className={`rounded-full px-3 py-3 text-lg font-extrabold ${show === item.value ? item.on : "text-[#5c6574] dark:text-[#d5deea]"}`}
+            className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-3 text-base font-extrabold sm:text-lg ${show === item.value ? item.on : "text-[#5c6574] dark:text-[#d5deea]"}`}
           >
-            {item.label} {item.count}
+            {item.label}
+            <span className={`rounded-full px-2 text-sm ${show === item.value ? "bg-white/25" : "bg-[#f3efe8] dark:bg-[#2c3850]"}`}>{item.count}</span>
           </button>
         ))}
       </div>
@@ -171,7 +172,7 @@ export function ChildWeek() {
               {dayName(date, today)} <span className="text-base font-bold text-[#5c6574] dark:text-[#b7c0ce]">{formatLongDate(date)}</span>
             </h2>
             {list.map((task) => (
-              <TaskCard key={task.id} task={task} audience="child" canReopen={canReopen} onChange={update} />
+              <TaskCard key={task.id} task={task} audience="child" canReopen={canReopen} compact onChange={update} />
             ))}
           </section>
         );

@@ -115,15 +115,15 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="relative z-10 md:pl-[8.75rem]">
         <header className="flex items-center justify-between gap-3 px-4 py-4">
-          <p className="min-w-0 flex-1 truncate text-lg font-extrabold leading-tight text-[#7eb6ea]">{APP_NAME}</p>
-          <div className="flex shrink-0 items-center gap-2">
+          <p className="line-clamp-2 min-w-0 flex-1 text-sm font-extrabold leading-tight text-[#5b9bd8] sm:text-lg dark:text-[#cfe4fa]">{APP_NAME}</p>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               aria-label={bigText ? "Normal text size" : "Large text"}
               aria-pressed={bigText}
               title={bigText ? "Normal text size" : "Large text"}
               onClick={() => setBigText(!bigText)}
-              className={`inline-flex items-center gap-0.5 rounded-full p-3 font-extrabold shadow-sm ${bigText ? "bg-[#2f6fa8] text-white" : "bg-white text-[#5c6574] dark:bg-[#243044] dark:text-[#d5deea]"}`}
+              className={`inline-flex items-center gap-0.5 rounded-full p-2.5 font-extrabold sm:p-3 shadow-sm ${bigText ? "bg-[#2f6fa8] text-white" : "bg-white text-[#5c6574] dark:bg-[#243044] dark:text-[#d5deea]"}`}
             >
               <Type className="h-5 w-5" />
               <span className="text-xs">{bigText ? "−" : "+"}</span>
@@ -150,7 +150,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
                 <span className="hidden sm:inline">Dark</span>
               </button>
             </div>
-            <button type="button" onClick={logout} className="rounded-full bg-white p-3 shadow-sm md:hidden dark:bg-[#243044]" aria-label="Log out">
+            <button type="button" onClick={logout} className="rounded-full bg-white p-2.5 shadow-sm md:hidden dark:bg-[#243044]" aria-label="Log out">
               <LogOut className="h-5 w-5" />
             </button>
           </div>
@@ -173,7 +173,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
               onClick={() => {
                 if (pathname !== link.href) setMoving(true);
               }}
-              className={`flex flex-col items-center rounded-3xl py-3 text-sm font-extrabold ${active ? link.tint : "text-[#8b93a1]"}`}
+              className={`flex flex-col items-center rounded-3xl py-2.5 text-sm font-extrabold ${active ? link.tint : "text-[#8b93a1]"}`}
             >
               <Icon className="mb-1 h-6 w-6" />
               {link.label}

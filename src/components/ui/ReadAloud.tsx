@@ -24,7 +24,7 @@ export function ReadAloud({ text, label = "Read to me", className = "" }: { text
         speak(text, () => setSpeaking(false));
       }}
       aria-pressed={speaking}
-      className={`inline-flex items-center gap-2 rounded-full bg-[#ece4ff] px-4 py-3 font-extrabold text-[#6d56b0] shadow-sm ${className}`}
+      className={`inline-flex items-center gap-2 rounded-full bg-[#ece4ff] px-4 py-3 whitespace-nowrap font-extrabold text-[#6d56b0] shadow-sm ${className}`}
     >
       {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
       {speaking ? "Stop" : label}
