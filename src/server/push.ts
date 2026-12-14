@@ -26,9 +26,11 @@ function configure() {
 /**
  * Sends a phone notification to every device the given users turned reminders on for.
  * Never throws: a failed notification must not break saving a task.
+ * Returns how many devices accepted the notification.
  */
-export async function pushTo(userIds: string[], payload: PushPayload) {
-  if (!pushEnabled() || userIds.length === 0) return;
+export async function pushTo(userIds: string[], payload: PushPayload): Promise<number> {
+  if (!pushEnabled() || userIds.length === 0) return 0;
+  let delivered = 0;
   try {
     configure();
     const devices = await prisma.pushSubscription.findMany({ where: { userId: { in: userIds } } });
@@ -40,6 +42,7 @@ export async function pushTo(userIds: string[], payload: PushPayload) {
             JSON.stringify(payload),
             { TTL: 60 * 60 * 12 },
           );
+          delivered += 1;
         } catch (error) {
           const status = (error as { statusCode?: number }).statusCode;
           // The phone turned notifications off or the subscription expired.
@@ -52,4 +55,5 @@ export async function pushTo(userIds: string[], payload: PushPayload) {
   } catch (error) {
     console.error("Push notification failed", error);
   }
+  return delivered;
 }

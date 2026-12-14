@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BellRing } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
@@ -90,6 +91,49 @@ function MessageForChild({ initial, childName }: { initial: MumMessage; childNam
   );
 }
 
+/** Mum taps once and the homework reminder pops up on the child's phone. */
+function RemindNow({ childName }: { childName: string | null }) {
+  const [sending, setSending] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState("");
+  const who = childName || "your child";
+
+  async function remind() {
+    setSending(true);
+    setError("");
+    try {
+      await api<{ delivered: number }>("/api/remind", { method: "POST", body: "{}" });
+      notify(`Reminder sent to ${who}'s phone.`);
+      // A short pause so one tap can't turn into a flood of notifications.
+      setWaiting(true);
+      window.setTimeout(() => setWaiting(false), 30_000);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Could not send the reminder");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044]">
+      <div className="min-w-0 flex-1">
+        <p className="font-extrabold text-[#243044] dark:text-[#f4efe6]">📣 Homework time?</p>
+        <p className="text-sm text-slate-500 dark:text-[#b7c0ce]">Send a reminder to {who}&apos;s phone right now.</p>
+      </div>
+      <button
+        type="button"
+        disabled={sending || waiting}
+        onClick={() => void remind()}
+        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#2f6fa8] px-5 py-3 font-extrabold text-white shadow-sm disabled:opacity-60"
+      >
+        <BellRing className="h-5 w-5" />
+        {sending ? "Sending" : waiting ? "Sent ✓" : "Remind now"}
+      </button>
+      {error ? <p className="w-full text-sm font-bold text-[#b0413e] dark:text-[#ffb4a8]">{error}</p> : null}
+    </section>
+  );
+}
+
 export function MotherDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
@@ -154,6 +198,7 @@ export function MotherDashboard() {
         <p className="text-sm font-extrabold text-[#2f6fa8] dark:text-[#9ec9f5]">Today</p>
         <h1 className="mt-1 text-3xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{formatLongDate(todayISO())}</h1>
       </section>
+      <RemindNow childName={data.childName} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         {cards.map(([label, value, href, tone]) => (
           <Link key={label} href={href} className={`rounded-3xl p-5 shadow-sm ${tone}`}>

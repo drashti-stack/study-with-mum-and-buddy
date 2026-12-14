@@ -2,26 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db";
 import { handleError } from "@/server/errors";
 import { pushTo } from "@/server/push";
-import { addDays, APP_TIMEZONE, parseDateOnly, todayISO } from "@/lib/dates";
+import { APP_TIMEZONE, todayISO } from "@/lib/dates";
+import { reminderMessage, unfinishedCount } from "@/server/reminders";
 import { isReminderSlot, parseReminderTimes } from "@/lib/reminders";
-
-// A few friendly lines so the reminder doesn't read the same every day.
-const CHEERS = [
-  "Please check the app, champ! 💪",
-  "Open the app and let's go, champ! 🚀",
-  "Buddy is waiting for you, champ! 🐻",
-  "You can do it, champ! Check the app. ⭐",
-];
-
-function reminderMessage(name: string, pending: number, today: string) {
-  const cheer = CHEERS[Number(today.slice(8, 10)) % CHEERS.length];
-  const left = pending === 1 ? "1 task is waiting." : `${pending} tasks are waiting.`;
-  return {
-    title: `📚 It's your homework time, ${name}!`,
-    body: `${cheer} ${left}`,
-    url: "/child",
-  };
-}
 
 type Context = { params: Promise<{ slot: string }> };
 
@@ -52,12 +35,7 @@ export async function GET(request: Request, context: Context) {
     const children = await prisma.user.findMany({ where: { role: "CHILD" } });
     let sent = 0;
     for (const child of children) {
-      const pending = await prisma.task.count({
-        where: {
-          assignedDate: { gte: parseDateOnly(addDays(today, -1)), lte: parseDateOnly(today) },
-          NOT: { completions: { some: { childId: child.id, isCompleted: true } } },
-        },
-      });
+      const pending = await unfinishedCount(child.id, today);
       if (pending === 0) continue;
       await pushTo([child.id], reminderMessage(child.name, pending, today));
       sent += 1;
