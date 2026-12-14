@@ -15,6 +15,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Search,
   Settings,
   Star,
   Sun,
@@ -30,6 +31,7 @@ import { Buddy } from "@/components/ui/Characters";
 const links = [
   { href: "/mother", label: "Dashboard", icon: LayoutDashboard, tint: "bg-[#d7ebff] text-[#2f6fa8]" },
   { href: "/mother/tasks", label: "Tasks", icon: ClipboardList, tint: "bg-[#fff1c2] text-[#8a6a12]" },
+  { href: "/mother/search", label: "Search", icon: Search, tint: "bg-[#e7f3ff] text-[#2f6fa8]" },
   { href: "/mother/overdue", label: "Overdue", icon: AlarmClock, tint: "bg-[#ffd6e0] text-[#9a3458]" },
   { href: "/mother/exams", label: "Exam preparation", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45]" },
   { href: "/mother/calendar", label: "Calendar", icon: CalendarDays, tint: "bg-[#d5f5ea] text-[#1f7a68]" },

@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
-import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
+import { addDays, formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
@@ -21,6 +21,7 @@ export function TaskBrowser({
   intro,
   importantOnly = false,
   overdueOnly = false,
+  searchPage = false,
 }: {
   audience: "mother" | "child";
   title: string;
@@ -28,12 +29,14 @@ export function TaskBrowser({
   importantOnly?: boolean;
   /** Unfinished tasks from earlier days, with no filters. */
   overdueOnly?: boolean;
+  /** Mum's Search page: search box and all filters, across every day. */
+  searchPage?: boolean;
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [canReopen, setCanReopen] = useState(false);
   const [q, setQ] = useState("");
-  const [date, setDate] = useState(() => (importantOnly || overdueOnly ? "" : todayISO()));
+  const [date, setDate] = useState(() => (importantOnly || overdueOnly || searchPage ? "" : todayISO()));
   const [subjectId, setSubjectId] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
@@ -114,9 +117,11 @@ export function TaskBrowser({
     return () => window.clearTimeout(handle);
   }, [q, date, subjectId, type, status, important, overdueOnly, reloadKey]);
 
-  const defaultDate = importantOnly || overdueOnly ? "" : todayISO();
+  const defaultDate = importantOnly || overdueOnly || searchPage ? "" : todayISO();
   const activeFilters = [q.trim(), subjectId, type, status, importantOnly ? "" : important].filter(Boolean).length + (date !== defaultDate ? 1 : 0);
-  const tabbed = audience === "mother" && !overdueOnly;
+  // Mum's Tasks page is only the list for one day; searching lives on its own Search page.
+  const listOnly = audience === "mother" && !overdueOnly && !importantOnly && !searchPage;
+  const tabbed = audience === "mother" && importantOnly;
 
   function clearFilters() {
     setQ("");
@@ -166,6 +171,27 @@ export function TaskBrowser({
           </div>
         </div>
       )}
+      {listOnly ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-white p-3 shadow-sm dark:bg-[#243044]">
+          <button type="button" onClick={() => setDate(addDays(date || todayISO(), -1))} className="rounded-full bg-[#f3efe8] p-3 dark:bg-[#2c3850]" aria-label="Previous day">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-40 flex-1">
+            <DateField value={date} onChange={(value) => setDate(value || todayISO())} />
+          </div>
+          <button type="button" onClick={() => setDate(addDays(date || todayISO(), 1))} className="rounded-full bg-[#f3efe8] p-3 dark:bg-[#2c3850]" aria-label="Next day">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+          {date !== todayISO() ? (
+            <button type="button" onClick={() => setDate(todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86]">
+              Today
+            </button>
+          ) : null}
+          <Link href="/mother/search" className="inline-flex items-center gap-2 rounded-full bg-[#f3efe8] px-4 py-3 font-extrabold text-[#5c6574] dark:bg-[#2c3850] dark:text-[#d5deea]">
+            <Search className="h-5 w-5" /> Search
+          </Link>
+        </div>
+      ) : null}
       {tabbed ? (
         <div className="space-y-2 md:hidden">
           <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-sm dark:bg-[#243044]" role="tablist" aria-label="Tasks view">
@@ -201,8 +227,14 @@ export function TaskBrowser({
           ) : null}
         </div>
       ) : null}
-      <div className={`${overdueOnly ? "hidden" : tabbed && view === "list" ? "hidden md:grid" : "grid"} min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]`}>
-        <input className={inputClass} placeholder="Search" value={q} onChange={(event) => setQ(event.target.value)} />
+      <div className={`${overdueOnly || listOnly ? "hidden" : tabbed && view === "list" ? "hidden md:grid" : "grid"} min-w-0 gap-3 rounded-3xl bg-white p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-3 dark:bg-[#243044]`}>
+        <input
+          className={`${inputClass} ${searchPage ? "sm:col-span-2 xl:col-span-3" : ""}`}
+          placeholder={searchPage ? "Search task titles and notes" : "Search"}
+          value={q}
+          autoFocus={searchPage}
+          onChange={(event) => setQ(event.target.value)}
+        />
         <DateField value={date} onChange={setDate} allowClear />
         <MenuSelect
           label="Subject"
@@ -242,7 +274,7 @@ export function TaskBrowser({
             ]}
           />
         )}
-        {tabbed && activeFilters > 0 ? (
+        {(tabbed || searchPage) && activeFilters > 0 ? (
           <button type="button" onClick={clearFilters} className="rounded-full bg-[#fff8ee] px-4 py-3 font-extrabold text-[#2f6fa8] md:hidden dark:bg-[#1e2940] dark:text-[#9ec9f5]">
             Clear filters
           </button>

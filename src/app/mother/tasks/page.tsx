@@ -5,7 +5,7 @@ export default function Page() {
     <TaskBrowser
       audience="mother"
       title="Tasks"
-      intro="Today’s homework and classwork. Clear the date to see every day."
+      intro="Homework and classwork for one day. Use the arrows to change the day."
     />
   );
 }
