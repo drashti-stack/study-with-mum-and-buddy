@@ -98,6 +98,18 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChanged);
   }, [pathname]);
 
+  // Scrolling the page closes the bell list, so it does not hang over the page.
+  // (Scrolling inside the list itself does not reach the window, so it stays open then.)
+  useEffect(() => {
+    if (!showNotes) return;
+    function onScroll() {
+      setShowNotes(false);
+      setNotes((current) => current.map((note) => ({ ...note, readAt: note.readAt ?? new Date().toISOString() })));
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [showNotes]);
+
   // Opening the bell marks everything as read. The list keeps its highlight
   // until the bell is closed, so Mum can still see which ones were new.
   async function toggleNotes() {
