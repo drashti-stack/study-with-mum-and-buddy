@@ -417,7 +417,46 @@ export async function setCompletion(
     mothers.map((mother) => mother.id),
     { title: `${child.name} finished a task ✅`, body: `“${task.title}”, with a photo of the work`, url: `/mother/tasks/${taskId}` },
   );
+  await celebrateIfDayDone(task.assignedDate, child, mothers);
   return getTask(taskId);
+}
+
+/**
+ * When the child finishes the last of today's tasks, Mum's message on the child's
+ * Today screen is set to a "well done" automatically, so Mum does not have to write it.
+ * Sent once a day: undoing a task and finishing it again does not send it again.
+ * Never throws: the task is already saved as done.
+ */
+async function celebrateIfDayDone(
+  assignedDate: Date,
+  child: { id: string; name: string },
+  mothers: { id: string }[],
+) {
+  try {
+    const today = todayISO();
+    if (formatDateOnly(assignedDate) !== today) return;
+    const left = await prisma.task.count({
+      where: { assignedDate: parseDateOnly(today), NOT: { completions: { some: { childId: child.id, isCompleted: true } } } },
+    });
+    if (left > 0) return;
+    const message = `🎉 Well done, ${child.name}! You finished all of today's work. I'm so proud of you! 💛`;
+    const settings = await prisma.appSetting.findUnique({ where: { id: "app" } });
+    const sentToday = settings?.childMessageAt != null && todayISO(settings.childMessageAt) === today && settings.childMessage === message;
+    if (sentToday) return;
+    const at = new Date();
+    await prisma.appSetting.upsert({
+      where: { id: "app" },
+      update: { childMessage: message, childMessageAt: at },
+      create: { id: "app", childCanReopenTasks: false, childMessage: message, childMessageAt: at },
+    });
+    await pushTo([child.id], { title: "💛 Message from Mum", body: message, url: "/child" });
+    await pushTo(
+      mothers.map((mother) => mother.id),
+      { title: `${child.name} finished everything today 🎉`, body: "A “well done” message was sent automatically.", url: "/mother" },
+    );
+  } catch (error) {
+    console.error("All-done message failed", error);
+  }
 }
 
 export async function reviewTask(taskId: string, decision: "approve" | "redo", note: string) {
