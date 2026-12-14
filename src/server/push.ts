@@ -5,8 +5,10 @@ import { prisma } from "./db";
 export type PushPayload = { title: string; body: string; url: string };
 
 /** Phone notifications are on only when the VAPID keys are set on the server. */
+// Read on the server only and handed to the phone by GET /api/push, so it needs no NEXT_PUBLIC_ prefix.
+// (It is not a secret: the browser must have it to subscribe. The old NEXT_PUBLIC_ name still works.)
 export function pushPublicKey() {
-  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
+  return process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
 }
 
 export function pushEnabled() {

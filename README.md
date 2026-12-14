@@ -66,7 +66,7 @@ npx prisma db seed
 Without these settings the app works normally; the "Remind me" buttons just stay hidden.
 
 1. Generate keys once on your computer: `npx web-push generate-vapid-keys`.
-2. In Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` (public key), `VAPID_PRIVATE_KEY` (private key), `VAPID_SUBJECT` (`mailto:` plus your email), and `CRON_SECRET` (any long random string). Redeploy.
+2. In Vercel, add `VAPID_PUBLIC_KEY` (public key), `VAPID_PRIVATE_KEY` (private key), `VAPID_SUBJECT` (`mailto:` plus your email), and `CRON_SECRET` (any long random string). Redeploy.
 3. On the child's phone, tap **Remind me** at the bottom of the Today screen. On Mum's phone, turn it on in **Settings**. iPhones only allow notifications after the app is added to the Home Screen (Share → Add to Home Screen) and opened from there.
 
 The child gets a notification when Mum adds a task, a message, a "please redo" or a treat, plus a daily reminder if work is unfinished. Mum gets one when a task is finished.
