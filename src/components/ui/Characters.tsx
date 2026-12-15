@@ -1,18 +1,69 @@
-export function Buddy({ className = "h-36 w-28" }: { className?: string }) {
+/** What Buddy wears, unlocked by the stars Kahaan has earned in total (spending never takes them away). */
+export const BUDDY_LOOKS = [
+  { stars: 50, key: "cap", name: "a red cap", emoji: "🧢" },
+  { stars: 100, key: "shirt", name: "a super star shirt", emoji: "👕" },
+  { stars: 200, key: "glasses", name: "cool sunglasses", emoji: "🕶️" },
+  { stars: 300, key: "cape", name: "a hero cape", emoji: "🦸" },
+  { stars: 500, key: "crown", name: "a golden crown", emoji: "👑" },
+] as const;
+
+type BuddyLook = (typeof BUDDY_LOOKS)[number]["key"];
+
+export function buddyLooks(stars: number) {
+  return new Set<BuddyLook>(BUDDY_LOOKS.filter((look) => stars >= look.stars).map((look) => look.key));
+}
+
+function starPoints(cx: number, cy: number, r: number) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const radius = i % 2 === 0 ? r : r * 0.45;
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(cy + Math.sin(angle) * radius).toFixed(1)}`;
+  }).join(" ");
+}
+
+/** Buddy. Pass `stars` (stars earned in total) to dress him in what he has unlocked. */
+export function Buddy({ className = "h-36 w-28", stars = 0 }: { className?: string; stars?: number }) {
+  const has = buddyLooks(stars);
   return (
     <svg viewBox="0 0 140 180" className={className} aria-hidden>
+      {has.has("cape") ? <path d="M44 116L14 178h112L96 116z" fill="#8b5cf6" /> : null}
       <ellipse cx="30" cy="132" rx="16" ry="26" fill="#c48945" />
       <ellipse cx="110" cy="132" rx="16" ry="26" fill="#c48945" />
-      <path d="M48 118h44c12 0 20 10 20 22v22c0 8-8 14-18 14H46c-10 0-18-6-18-14v-22c0-12 8-22 20-22z" fill="#5eb0ea" />
+      <path d="M48 118h44c12 0 20 10 20 22v22c0 8-8 14-18 14H46c-10 0-18-6-18-14v-22c0-12 8-22 20-22z" fill={has.has("shirt") ? "#f59e0b" : "#5eb0ea"} />
+      {has.has("shirt") ? <polygon points={starPoints(70, 146, 12)} fill="#fff3b0" /> : null}
       <circle cx="70" cy="74" r="40" fill="#ffd3b0" />
       <path d="M30 70c4-34 30-50 50-44 20 6 34 24 34 48-12-20-26-28-40-28-16 0-32 10-44 24z" fill="#7a4b2a" />
-      <ellipse cx="55" cy="76" rx="7" ry="8" fill="#2c3a4a" />
-      <ellipse cx="85" cy="76" rx="7" ry="8" fill="#2c3a4a" />
-      <circle cx="57" cy="74" r="2.2" fill="#fff" />
-      <circle cx="87" cy="74" r="2.2" fill="#fff" />
+      {has.has("glasses") ? (
+        <>
+          <rect x="42" y="66" width="25" height="17" rx="7" fill="#1f2937" />
+          <rect x="73" y="66" width="25" height="17" rx="7" fill="#1f2937" />
+          <path d="M67 72h6" stroke="#1f2937" strokeWidth="3" />
+          <path d="M47 70l6 0" stroke="#9ec9f5" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M78 70l6 0" stroke="#9ec9f5" strokeWidth="2.5" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <ellipse cx="55" cy="76" rx="7" ry="8" fill="#2c3a4a" />
+          <ellipse cx="85" cy="76" rx="7" ry="8" fill="#2c3a4a" />
+          <circle cx="57" cy="74" r="2.2" fill="#fff" />
+          <circle cx="87" cy="74" r="2.2" fill="#fff" />
+        </>
+      )}
       <path d="M58 92c6 8 18 8 24 0" fill="none" stroke="#e4896a" strokeWidth="3" strokeLinecap="round" />
       <circle cx="44" cy="88" r="5" fill="#ffb4a2" />
       <circle cx="96" cy="88" r="5" fill="#ffb4a2" />
+      {has.has("crown") ? (
+        <>
+          <path d="M40 44L44 12l16 16 10-22 10 22 16-16 4 32z" fill="#ffd23f" stroke="#e0a800" strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="70" cy="34" r="4" fill="#e8505b" />
+        </>
+      ) : has.has("cap") ? (
+        <>
+          <path d="M31 54c2-24 18-38 39-38s37 14 39 38z" fill="#e8505b" />
+          <rect x="74" y="48" width="50" height="9" rx="4.5" fill="#c43c47" />
+          <circle cx="70" cy="17" r="4" fill="#c43c47" />
+        </>
+      ) : null}
     </svg>
   );
 }

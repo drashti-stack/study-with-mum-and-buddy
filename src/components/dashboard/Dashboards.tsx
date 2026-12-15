@@ -13,6 +13,9 @@ import { PushToggle } from "@/components/ui/PushToggle";
 import { ReadAloud } from "@/components/ui/ReadAloud";
 import { buttonClass, ErrorBanner, inputClass, ProgressBar, Spinner } from "@/components/ui";
 import { notify } from "@/components/ui/Toast";
+import { BuddyGrows } from "@/components/rewards/BuddyGrows";
+import { DailySurprise } from "@/components/play/DailySurprise";
+import { playUnlocked } from "@/components/play/PlayTime";
 
 // Child lists show what still needs doing first: to do, then in progress, then done.
 /**
@@ -352,7 +355,7 @@ export function ChildDashboard() {
             <h1 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#f4efe6]">Hello, {data.name}!</h1>
             <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg dark:text-[#d5deea]">{formatLongDate(data.today)}</p>
           </div>
-          <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
+          <Buddy stars={data.rewards.earned} className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
       </section>
       {data.message.message ? (
@@ -363,12 +366,25 @@ export function ChildDashboard() {
         </section>
       ) : null}
       <RewardTiles rewards={data.rewards} />
+      <BuddyGrows earned={data.rewards.earned} name={data.name} />
       <GoalsCard goals={data.goals} />
       {allDone ? (
         <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#d8f3c8] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(90,140,190,0.12)] dark:from-[#24402f] dark:via-[#243044] dark:to-[#3d3420]">
           <Starry className="mx-auto h-16 w-16" />
           <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#f4efe6]">Wow... You completed all your tasks!</h2>
           <p className="mt-3 text-xl font-extrabold text-[#3d6b24] dark:text-[#9be07a]">It&apos;s your play time, {data.name}!</p>
+          {playUnlocked(data) ? (
+            <>
+              <DailySurprise date={data.today} name={data.name} />
+              <Link
+                href="/child/play"
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#3b82d6] px-6 py-3 text-xl font-extrabold text-white shadow-[0_10px_24px_rgba(59,130,214,0.35)] transition hover:scale-105"
+              >
+                🎮 Play Buddy&apos;s Lane Dash
+              </Link>
+              <p className="mt-2 text-sm font-bold text-[#5c6574] dark:text-[#d5deea]">3 minutes of play time today</p>
+            </>
+          ) : null}
         </section>
       ) : null}
       {yesterdayWaiting ? (
