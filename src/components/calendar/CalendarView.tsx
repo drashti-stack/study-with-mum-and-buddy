@@ -245,7 +245,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                       <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
                     </div>
                     <div className="mt-3 flex gap-2">
-                      <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                      <Link href={`/mother/tasks/${task.id}/edit?back=${encodeURIComponent("/mother/calendar")}`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
                         <Pencil className="h-5 w-5" />
                       </Link>
                       <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
@@ -286,7 +286,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                         <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
                         <td className="px-4 py-3">
                           <span className="flex gap-2">
-                            <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                            <Link href={`/mother/tasks/${task.id}/edit?back=${encodeURIComponent("/mother/calendar")}`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
                               <Pencil className="h-5 w-5" />
                             </Link>
                             <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
