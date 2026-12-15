@@ -80,14 +80,13 @@ export function TaskForm({ task }: { task?: Task }) {
   const [templateName, setTemplateName] = useState<string | null>(null);
   const [repeatMode, setRepeatMode] = useState<RepeatMode>("none");
   const [repeatUntil, setRepeatUntil] = useState("");
-  const subjectsRef = useRef<Subject[]>([]);
   const creating = !task;
 
   useEffect(() => {
     api<{ subjects: Subject[] }>("/api/subjects")
       .then((data) => {
+        // No subject is picked for Mum: she has to choose one for each new task.
         setSubjects(data.subjects);
-        setSubjectId((current) => current || data.subjects[0]?.id || "");
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load subjects"));
     if (creating) {
@@ -101,10 +100,6 @@ export function TaskForm({ task }: { task?: Task }) {
       .finally(() => setUploadReady(true));
   }, [creating]);
 
-  useEffect(() => {
-    subjectsRef.current = subjects;
-  }, [subjects]);
-
   // Pages stay alive in the background (cacheComponents), and effects run again when
   // the New task page is shown again: start with an empty form each time.
   useEffect(() => {
@@ -113,7 +108,7 @@ export function TaskForm({ task }: { task?: Task }) {
     setTitle("");
     setDescription("");
     setType("HOMEWORK");
-    setSubjectId(subjectsRef.current[0]?.id ?? "");
+    setSubjectId("");
     setAssignedDate(todayISO());
     setIsImportant(false);
     setTimerMinutes("");
@@ -221,6 +216,11 @@ export function TaskForm({ task }: { task?: Task }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (!subjectId) {
+      setFields({ subjectId: "Choose a subject" });
+      setError("Choose a subject for this task.");
+      return;
+    }
     setSaving(true);
     setError("");
     setFields({});
@@ -371,7 +371,15 @@ export function TaskForm({ task }: { task?: Task }) {
           <MenuSelect
             label="Subject"
             value={subjectId}
-            onChange={setSubjectId}
+            onChange={(value) => {
+              setSubjectId(value);
+              setFields((current) => {
+                const next = { ...current };
+                delete next.subjectId;
+                return next;
+              });
+              setError("");
+            }}
             placeholder="Choose a subject"
             options={subjects.map((subject) => ({ value: subject.id, label: subject.name }))}
           />
