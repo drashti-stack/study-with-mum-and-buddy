@@ -24,6 +24,12 @@ function timeGiven(task: Task) {
   return task.timerMinutes ? `${task.timerMinutes} min given` : "No time limit";
 }
 
+/** Just the time on the task's own day ("3:20 pm"), otherwise date and time. */
+function when(iso: string, task: Task) {
+  const full = formatDateTime(iso);
+  return todayISO(new Date(iso)) === task.assignedDate.slice(0, 10) ? full.split(", ")[1] ?? full : full;
+}
+
 /** Everything Mum added to a task, and how it went, for her task lists. */
 function TaskDetails({ task }: { task: Task }) {
   const { completion } = task;
@@ -48,25 +54,19 @@ function TaskDetails({ task }: { task: Task }) {
         ) : null}
         {completion.reviewStatus === "APPROVED" ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ You checked it</span> : null}
         {completion.reviewStatus === "REDO" ? <span className={`${chip} bg-[#ffe4d4] text-[#9a4e2d]`}>↺ Redo asked</span> : null}
+        {completion.completedAt ? (
+          <span className={`${chip} ${over ? "bg-[#ffe4d4] text-[#9a4e2d]" : "bg-[#d5f5ea] text-[#1f7a68]"}`} title={over ? `Over the ${task.timerMinutes} min given` : undefined}>
+            ✓ Done {when(completion.completedAt, task)}
+            {took ? ` · took ${took}` : ""}
+            {over ? " (over time)" : ""}
+          </span>
+        ) : completion.startedAt ? (
+          <span className={`${chip} bg-[#d7ebff] text-[#2f6fa8]`}>▶ Started {when(completion.startedAt, task)}</span>
+        ) : null}
       </div>
       {completion.reviewStatus === "REDO" && completion.reviewNote ? (
         <p className="text-sm font-bold text-[#9a4e2d] dark:text-[#ffcfb0]">Redo note: {completion.reviewNote}</p>
       ) : null}
-      <ul className="space-y-0.5 text-xs font-bold text-slate-500 dark:text-[#b7c0ce]">
-        <li>
-          Added {formatDateTime(task.createdAt)}
-          {task.createdBy?.name ? ` by ${task.createdBy.name}` : ""}
-          {task.updatedAt && task.updatedAt.slice(0, 19) !== task.createdAt.slice(0, 19) ? ` · Last changed ${formatDateTime(task.updatedAt)}` : ""}
-        </li>
-        {completion.startedAt ? <li>Started {formatDateTime(completion.startedAt)}</li> : null}
-        {completion.completedAt ? (
-          <li className={over ? "text-[#b86a45] dark:text-[#ffb48a]" : ""}>
-            Finished {formatDateTime(completion.completedAt)}
-            {took ? ` · took ${took}` : ""}
-            {over ? ` (over the ${task.timerMinutes} min given)` : ""}
-          </li>
-        ) : null}
-      </ul>
     </div>
   );
 }
@@ -425,7 +425,7 @@ export function TaskBrowser({
             <article key={task.id} className={`rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044] ${selected.has(task.id) ? "ring-2 ring-[#2f6fa8]" : ""}`}>
               <div className="flex items-start justify-between gap-3">
                 <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={selected.has(task.id)} onChange={() => toggle(task.id)} aria-label={`Select ${task.title}`} />
-                <Link href={`/mother/tasks/${task.id}`} className="min-w-0 flex-1 font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
+                <Link href={`/mother/tasks/${task.id}`} className="min-w-0 flex-1 break-words font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
                   {task.isImportant ? "★ " : ""}
                   {task.title}
                 </Link>
@@ -433,11 +433,11 @@ export function TaskBrowser({
                   {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
                 </Badge>
               </div>
-              <p className="mt-2 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
-                {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
-              </p>
-              <div className="mt-3">
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
                 <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
+                <span className="whitespace-nowrap">
+                  {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
+                </span>
               </div>
               <div className="mt-3">
                 <TaskDetails task={task} />

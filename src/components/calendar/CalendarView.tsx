@@ -31,6 +31,16 @@ function monthTitle(month: string) {
   return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00.000Z`));
 }
 
+/** To do / Started / Done, always on one line. */
+function StatusBadge({ task }: { task: Task }) {
+  const { completion } = task;
+  return (
+    <Badge className={completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : completion.startedAt ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#ffe4d4] text-[#b86a45]"}>
+      {completion.isCompleted ? "Done" : completion.startedAt ? "Started" : "To do"}
+    </Badge>
+  );
+}
+
 export function CalendarView({ audience }: { audience: "mother" | "child" }) {
   const [month, setMonth] = useState(currentMonth());
   const [days, setDays] = useState<Record<string, CalendarDay>>({});
@@ -230,19 +240,17 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                 {visibleTasks.map((task) => (
                   <article key={task.id} className="rounded-3xl bg-white p-4 shadow-sm dark:bg-[#243044]">
                     <div className="flex items-start justify-between gap-3">
-                      <Link href={`/mother/tasks/${task.id}`} className="min-w-0 font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
+                      <Link href={`/mother/tasks/${task.id}`} className="min-w-0 flex-1 break-words font-extrabold text-[#3c4454] dark:text-[#f4efe6]">
                         {task.isImportant ? "★ " : ""}
                         {task.title}
                       </Link>
-                      <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : task.completion.startedAt ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#ffe4d4] text-[#b86a45]"}>
-                        {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
-                      </Badge>
+                      <StatusBadge task={task} />
                     </div>
-                    <p className="mt-2 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
-                      {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
-                    </p>
-                    <div className="mt-3">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
                       <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
+                      <span className="whitespace-nowrap">
+                        {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
+                      </span>
                     </div>
                     <div className="mt-3 flex gap-2">
                       <Link href={`/mother/tasks/${task.id}/edit?back=${encodeURIComponent("/mother/calendar")}`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
@@ -277,13 +285,15 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                           </Link>
                           {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
                         </td>
-                        <td className="px-4 py-3">{task.type === "HOMEWORK" ? "Homework" : "Classwork"}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{task.type === "HOMEWORK" ? "Homework" : "Classwork"}</td>
                         <td className="px-4 py-3">
                           <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
                         </td>
-                        <td className="px-4 py-3">{formatLongDate(task.assignedDate)}</td>
-                        <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : task.completion.startedAt ? "Started" : "Pending"}</td>
-                        <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
+                        <td className="whitespace-nowrap px-4 py-3">{formatLongDate(task.assignedDate)}</td>
+                        <td className="px-4 py-3">
+                          <StatusBadge task={task} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
                         <td className="px-4 py-3">
                           <span className="flex gap-2">
                             <Link href={`/mother/tasks/${task.id}/edit?back=${encodeURIComponent("/mother/calendar")}`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
@@ -325,8 +335,8 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
         ) : (
           <ul className="mt-4 space-y-3">
             {selectedDay.tasks.map((task) => (
-              <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 px-4 py-3 dark:bg-[#1e2940]">
-                <div>
+              <li key={task.id} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 dark:bg-[#1e2940]">
+                <div className="min-w-0">
                   <Link href={href(task.id)} className="font-extrabold text-slate-900 dark:text-[#f4efe6]">
                     {task.isImportant ? "★ " : ""}
                     {task.title}
@@ -335,7 +345,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
                     {task.subject} · {task.type === "HOMEWORK" ? "Homework" : "Classwork"}
                   </p>
                 </div>
-                <span className={task.isCompleted ? "font-bold text-emerald-600" : "font-bold text-orange-600"}>
+                <span className={`shrink-0 whitespace-nowrap ${task.isCompleted ? "font-bold text-emerald-600" : "font-bold text-orange-600"}`}>
                   {task.isCompleted ? "Completed" : "Pending"}
                 </span>
               </li>
