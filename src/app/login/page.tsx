@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, CHILD_NAME } from "@/lib/brand";
 import { api, ApiClientError } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
 import { Booky, Buddy, Robot, Sprout, Starry } from "@/components/ui/Characters";
@@ -47,7 +47,7 @@ export default function LoginPage() {
             <Sprout className="h-28 w-24" />
           </div>
           <h1 className="text-5xl font-extrabold leading-tight">Today’s work, ready for both of you.</h1>
-          <p className="mt-4 max-w-md text-lg font-bold text-[#5c6574]">Mum assigns the work. Kiddo reads the notes, looks at the pictures, and taps All done.</p>
+          <p className="mt-4 max-w-md text-lg font-bold text-[#5c6574]">Mum assigns the work. {CHILD_NAME} reads the notes, looks at the pictures, and taps All done.</p>
         </div>
         <p className="text-sm font-bold text-[#7b8494]">Soft colours. Big buttons. One small list of today’s work.</p>
       </section>
@@ -84,7 +84,7 @@ export default function LoginPage() {
                 Mum — mother@learninghub.local / Mother123!
               </button>
               <button type="button" className="mt-1 block break-words text-left font-bold" onClick={() => { setEmail("child@learninghub.local"); setPassword("Child123!"); }}>
-                Kiddo — child@learninghub.local / Child123!
+                {CHILD_NAME} — child@learninghub.local / Child123!
               </button>
             </div>
           ) : null}

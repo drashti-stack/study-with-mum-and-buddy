@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiClientError } from "@/lib/client";
+import { CHILD_NAME } from "@/lib/brand";
 import type { ReminderSettings } from "@/lib/types";
 import { REMINDER_SLOTS, slotLabel } from "@/lib/reminders";
 import { buttonClass, ErrorBanner, PageBanner, Spinner } from "@/components/ui";
@@ -40,7 +41,7 @@ export function SettingsForm() {
 
   return (
     <div className="max-w-2xl space-y-4">
-      <PageBanner title="Settings" body="Choose what Kahaan can change after a task is finished, and when Buddy sends reminders." />
+      <PageBanner title="Settings" body={`Choose what ${CHILD_NAME} can change after a task is finished, and when Buddy sends reminders.`} />
       <ErrorBanner message={error} />
       {settings ? (
         <>
@@ -50,13 +51,13 @@ export function SettingsForm() {
               className="mt-1 h-5 w-5"
               checked={settings.childCanReopenTasks}
               onChange={(event) =>
-                void save({ childCanReopenTasks: event.target.checked }, event.target.checked ? "Kiddo can reopen a finished task." : "Finished tasks stay finished.")
+                void save({ childCanReopenTasks: event.target.checked }, event.target.checked ? `${CHILD_NAME} can reopen a finished task.` : "Finished tasks stay finished.")
               }
             />
             <span>
               <span className="block font-extrabold">Allow completed tasks to be reopened</span>
               <span className="mt-1 block text-slate-500 dark:text-[#b7c0ce]">
-                Kiddo can always undo a task marked done by mistake on the same day. Turn this on to also let them reopen tasks finished on earlier days.
+                {CHILD_NAME} can always undo a task marked done by mistake on the same day. Turn this on to also let {CHILD_NAME} reopen tasks finished on earlier days.
               </span>
             </span>
           </label>
@@ -65,7 +66,7 @@ export function SettingsForm() {
             <div>
               <h2 className="text-lg font-extrabold">Homework reminders</h2>
               <p className="text-sm text-slate-500 dark:text-[#b7c0ce]">
-                A phone notification for Kiddo when work is still unfinished. Kiddo turns it on with “Remind me” on the Today screen.
+                A phone notification for {CHILD_NAME} when work is still unfinished. {CHILD_NAME} turns it on with “Remind me” on the Today screen.
               </p>
             </div>
             <label className="flex items-center gap-3 font-bold">
@@ -135,9 +136,9 @@ export function SettingsForm() {
       ) : null}
       {message ? <p className="font-bold text-emerald-700 dark:text-[#7fd6b4]">{message}</p> : null}
       <PushToggle
-        hint="Get a phone notification when Kiddo finishes a task."
+        hint={`Get a phone notification when ${CHILD_NAME} finishes a task.`}
         offLabel="Turn on"
-        onLabel="You'll get a notification on this phone when Kiddo finishes a task."
+        onLabel={`You'll get a notification on this phone when ${CHILD_NAME} finishes a task.`}
       />
       <Link href="/mother/subjects" className={`${buttonClass} w-fit`}>
         Add or remove subjects

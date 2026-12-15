@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, CHILD_NAME } from "@/lib/brand";
 
 // Lets the app be added to a phone's Home Screen; iPhones need that for notifications.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: "Study Buddy",
-    description: "Daily homework and classwork for Mum and Kiddo.",
+    description: `Daily homework and classwork for Mum and ${CHILD_NAME}.`,
     start_url: "/",
     display: "standalone",
     background_color: "#fff6ea",

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import zlib from "node:zlib";
 import bcrypt from "bcryptjs";
 import { PrismaClient, type TaskType } from "@prisma/client";
+import { CHILD_NAME } from "../src/lib/brand";
 
 const prisma = new PrismaClient();
 
@@ -111,7 +112,7 @@ async function main() {
     data: { name: "Mum", email: "mother@learninghub.local", passwordHash: password, role: "MOTHER" },
   });
   const child = await prisma.user.create({
-    data: { name: "Kiddo", email: "child@learninghub.local", passwordHash: childPassword, role: "CHILD" },
+    data: { name: CHILD_NAME, email: "child@learninghub.local", passwordHash: childPassword, role: "CHILD" },
   });
   await prisma.appSetting.create({ data: { id: "app", childCanReopenTasks: false } });
 

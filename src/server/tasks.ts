@@ -594,37 +594,63 @@ export async function progressReport(): Promise<ProgressReport> {
   };
 }
 
-export async function childRewards(childId: string): Promise<Rewards> {
+type RewardDayTally = { assigned: number; completed: number; onTime: number };
+
+/** Per assigned day up to today: tasks given, finished, and finished on (or before) that day. */
+async function rewardDays(childId: string) {
   const today = todayISO();
   const tasks = await prisma.task.findMany({
     where: { assignedDate: { lte: parseDateOnly(today) } },
-    select: { assignedDate: true, completions: { where: { childId }, select: { isCompleted: true } } },
+    select: { assignedDate: true, completions: { where: { childId }, select: { isCompleted: true, completedAt: true } } },
   });
-  const days = new Map<string, { assigned: number; completed: number }>();
+  const days = new Map<string, RewardDayTally>();
   for (const task of tasks) {
     const date = formatDateOnly(task.assignedDate);
-    const day = days.get(date) ?? { assigned: 0, completed: 0 };
+    const day = days.get(date) ?? { assigned: 0, completed: 0, onTime: 0 };
     day.assigned += 1;
-    if (task.completions.some((item) => item.isCompleted)) day.completed += 1;
+    const done = task.completions.find((item) => item.isCompleted);
+    if (done) {
+      day.completed += 1;
+      // Late work still earns stars, but only work finished on the day keeps a streak going.
+      if (!done.completedAt || todayISO(done.completedAt) <= date) day.onTime += 1;
+    }
     days.set(date, day);
   }
+  return days;
+}
+
+/**
+ * Days in a row, walking back from today: a day counts when every task was finished on
+ * that day. Today only counts once it is finished, so an unfinished today does not break
+ * the run. Days without tasks are skipped. With `since`, days before it are not counted
+ * (a treat counts only from the day it was added).
+ */
+function streakFrom(days: Map<string, RewardDayTally>, today: string, since?: string) {
+  let streak = 0;
+  const dates = [...days.keys()].filter((date) => !since || date >= since).sort().reverse();
+  for (const date of dates) {
+    const day = days.get(date)!;
+    const finished = day.onTime === day.assigned;
+    if (date === today && !finished) continue;
+    if (!finished) break;
+    streak += 1;
+  }
+  return streak;
+}
+
+export async function childRewards(childId: string): Promise<Rewards> {
+  const today = todayISO();
+  const days = await rewardDays(childId);
   let stars = 0;
   for (const day of days.values()) {
     stars += day.completed;
     if (day.assigned > 0 && day.completed === day.assigned) stars += 2;
   }
-  // Walk back from today. Today only counts once it is finished, so an
-  // unfinished today does not break yesterday's streak.
-  let streak = 0;
-  const dates = [...days.keys()].sort().reverse();
-  for (const date of dates) {
-    const day = days.get(date)!;
-    const finished = day.completed === day.assigned;
-    if (date === today && !finished) continue;
-    if (!finished) break;
-    streak += 1;
-  }
-  const week = eachDate(addDays(today, -7), today).map((date) => ({ date, ...(days.get(date) ?? { assigned: 0, completed: 0 }) }));
+  const streak = streakFrom(days, today);
+  const week = eachDate(addDays(today, -7), today).map((date) => {
+    const day = days.get(date);
+    return { date, assigned: day?.assigned ?? 0, completed: day?.completed ?? 0 };
+  });
   const given = await prisma.reward.aggregate({ where: { kind: "STARS", givenAt: { not: null } }, _sum: { target: true } });
   const spent = given._sum.target ?? 0;
   return { stars: Math.max(0, stars - spent), earned: stars, spent, streak, week };
@@ -635,6 +661,7 @@ export async function rewardGoals(rewards?: Rewards): Promise<RewardGoal[]> {
   const current = rewards ?? (await childRewards(childId));
   const today = todayISO();
   const items = await prisma.reward.findMany({ orderBy: [{ givenAt: { sort: "desc", nulls: "first" } }, { target: "asc" }] });
+  const days = items.some((item) => item.kind === "STREAK") ? await rewardDays(childId) : null;
   return Promise.all(
     items.map(async (item) => {
       const startDate = item.startDate ? formatDateOnly(item.startDate) : null;
@@ -655,7 +682,8 @@ export async function rewardGoals(rewards?: Rewards): Promise<RewardGoal[]> {
           remaining: item.givenAt ? 0 : left,
         };
       }
-      const have = item.kind === "STARS" ? current.stars : current.streak;
+      // A days-in-a-row treat counts only from the day it was added (or offered again).
+      const have = item.kind === "STARS" ? current.stars : streakFrom(days!, today, todayISO(item.createdAt));
       return {
         ...base,
         target: item.target,

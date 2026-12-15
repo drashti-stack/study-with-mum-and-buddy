@@ -5,6 +5,7 @@ import { prisma } from "@/server/db";
 import { ApiError, assertSameOrigin, handleError } from "@/server/errors";
 import { pushTo } from "@/server/push";
 import { childRewards, getChildId, rewardGoals } from "@/server/tasks";
+import { CHILD_NAME } from "@/lib/brand";
 import { addDays, formatDateOnly, formatLongDate, parseDateOnly, todayISO, weekRange } from "@/lib/dates";
 
 type Context = { params: Promise<{ id: string }> };
@@ -45,11 +46,11 @@ export async function PATCH(request: Request, context: Context) {
       throw new ApiError(
         400,
         reward.kind === "STARS"
-          ? `Kiddo needs ${left} more stars first`
+          ? `${CHILD_NAME} needs ${left} more stars first`
           : reward.kind === "STREAK"
-            ? `Kiddo needs ${left} more days in a row first`
+            ? `${CHILD_NAME} needs ${left} more days in a row first`
             : left > 0
-              ? `Kiddo still has ${left} ${left === 1 ? "task" : "tasks"} to finish by ${formatLongDate(goal!.endDate!)}`
+              ? `${CHILD_NAME} still has ${left} ${left === 1 ? "task" : "tasks"} to finish by ${formatLongDate(goal!.endDate!)}`
               : `This treat is ready on ${formatLongDate(goal!.endDate!)}`,
       );
     }

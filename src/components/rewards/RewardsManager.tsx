@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck, Flame, Gift, RotateCcw, Star, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
+import { CHILD_NAME } from "@/lib/brand";
 import { formatDateTime, formatLongDate, todayISO, weekRange } from "@/lib/dates";
 import { DateField } from "@/components/ui/DateField";
 import type { RewardGoal, RewardKind, Rewards } from "@/lib/types";
@@ -15,7 +16,7 @@ import { RewardTiles } from "./Rewards";
 type Data = { rewards: Rewards; goals: RewardGoal[] };
 
 /** How a "every task until Sunday" treat is going, for Mum. Null for other treats. */
-export function weekStatus(goal: RewardGoal, who = "Kiddo") {
+export function weekStatus(goal: RewardGoal, who = CHILD_NAME) {
   if (goal.kind !== "WEEK" || !goal.endDate) return null;
   if (goal.remaining > 0) return `${goal.remaining} of ${goal.target} ${goal.target === 1 ? "task" : "tasks"} left`;
   return `All done so far · ${who} must keep going until ${formatLongDate(goal.endDate)}`;
@@ -59,9 +60,9 @@ export function RewardsManager() {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <PageBanner title="Rewards" body="Set treats Kiddo can work towards. Star treats spend the stars when you give them." />
+      <PageBanner title="Rewards" body={`Set treats ${CHILD_NAME} can work towards. Star treats spend the stars when you give them.`} />
       <ErrorBanner message={error} />
-      {data ? <RewardTiles rewards={data.rewards} who="Kiddo" /> : null}
+      {data ? <RewardTiles rewards={data.rewards} who={CHILD_NAME} /> : null}
       {data ? (
         <p className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
           Earned {data.rewards.earned} ⭐ in total, {data.rewards.spent} spent on treats, {data.rewards.stars} left to spend.
@@ -102,6 +103,11 @@ export function RewardsManager() {
             </Field>
           )}
         </div>
+        {kind === "STREAK" ? (
+          <p className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+            Counts from today. A day counts only when {CHILD_NAME} finishes all of that day&apos;s tasks on the day itself. Days with no tasks are skipped.
+          </p>
+        ) : null}
         {kind === "WEEK" ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -190,7 +196,7 @@ export function RewardsManager() {
       <ConfirmDialog
         open={removing != null}
         title="Remove this treat?"
-        body={removing ? `“${removing.title}” will be removed from Kiddo's list.` : ""}
+        body={removing ? `“${removing.title}” will be removed from ${CHILD_NAME}'s list.` : ""}
         confirmLabel="Remove"
         busy={busy}
         onClose={() => setRemoving(null)}
