@@ -50,8 +50,15 @@ export function EditTask({ id }: { id: string }) {
   return <TaskForm task={task} />;
 }
 
+/** Where to go after saving an edit: the list Mum came from, or that day's task list. */
+function afterEdit(back: string | null, task: Task) {
+  if (back && back.startsWith("/mother/") && !back.startsWith("//")) return back;
+  return `/mother/tasks?date=${task.assignedDate.slice(0, 10)}`;
+}
+
 export function TaskForm({ task }: { task?: Task }) {
   const router = useRouter();
+  const back = useSearchParams().get("back");
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
@@ -266,7 +273,7 @@ export function TaskForm({ task }: { task?: Task }) {
       }
       notify("Task has been updated");
       setSaving(false);
-      router.push(`/mother/tasks/${data.task.id}`);
+      router.push(afterEdit(back, data.task));
     } catch (err) {
       if (err instanceof ApiClientError) {
         setError(err.message);

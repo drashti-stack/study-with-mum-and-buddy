@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { addDays, formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
@@ -23,6 +23,7 @@ export function TaskBrowser({
   importantOnly = false,
   overdueOnly = false,
   searchPage = false,
+  initialDate,
 }: {
   audience: "mother" | "child";
   title: string;
@@ -32,12 +33,15 @@ export function TaskBrowser({
   overdueOnly?: boolean;
   /** Mum's Search page: search box and all filters, across every day. */
   searchPage?: boolean;
+  /** Day to open Mum's Tasks list on (from ?date=), e.g. after editing a task. */
+  initialDate?: string;
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [canReopen, setCanReopen] = useState(false);
   const [q, setQ] = useState("");
-  const [date, setDate] = useState(() => (importantOnly || overdueOnly || searchPage ? "" : todayISO()));
+  const [date, setDate] = useState(() => (importantOnly || overdueOnly || searchPage ? "" : initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : todayISO()));
+  const pathname = usePathname();
   const [subjectId, setSubjectId] = useState("");
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
@@ -56,6 +60,12 @@ export function TaskBrowser({
   const [reloadKey, setReloadKey] = useState(0);
   const selectable = audience === "mother";
   const visibleSelected = tasks.filter((task) => selected.has(task.id));
+
+  /** Edit link that brings Mum back to this list (and this day) after saving. */
+  function editHref(id: string) {
+    const here = listOnly && date ? `${pathname}?date=${date}` : pathname;
+    return `/mother/tasks/${id}/edit?back=${encodeURIComponent(here)}`;
+  }
 
   function toggle(id: string) {
     setSelected((current) => {
@@ -380,7 +390,7 @@ export function TaskBrowser({
                 </div>
               ) : null}
               <div className="mt-3 flex gap-2">
-                <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                <Link href={editHref(task.id)} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
                   <Pencil className="h-5 w-5" />
                 </Link>
                 <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
@@ -432,7 +442,7 @@ export function TaskBrowser({
                   <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
                   <td className="px-4 py-3">
                     <span className="flex gap-2">
-                      <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
+                      <Link href={editHref(task.id)} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
                         <Pencil className="h-5 w-5" />
                       </Link>
                       <button type="button" onClick={() => setPendingDelete(task.id)} className={iconButtonClass} aria-label={`Delete ${task.title}`} title="Delete">
