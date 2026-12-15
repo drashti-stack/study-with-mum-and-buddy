@@ -3,18 +3,73 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, ClipboardList, Pencil, Plus, Search, Timer, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { addDays, formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
 import { AttachmentStrip } from "./ImageGallery";
+import { timeTaken } from "./TaskTimer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
 import { Badge, buttonClass, EmptyState, ErrorBanner, iconButtonClass, inputClass, PageBanner, Spinner, subjectTone } from "@/components/ui";
 import { notify } from "@/components/ui/Toast";
+
+const chip = "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold";
+
+/** "20 min given" or "No time limit". */
+function timeGiven(task: Task) {
+  return task.timerMinutes ? `${task.timerMinutes} min given` : "No time limit";
+}
+
+/** Everything Mum added to a task, and how it went, for her task lists. */
+function TaskDetails({ task }: { task: Task }) {
+  const { completion } = task;
+  const took = timeTaken(completion.startedAt, completion.completedAt);
+  const tookMinutes =
+    completion.startedAt && completion.completedAt ? (new Date(completion.completedAt).getTime() - new Date(completion.startedAt).getTime()) / 60000 : null;
+  const over = task.timerMinutes != null && tookMinutes != null && tookMinutes > task.timerMinutes;
+  return (
+    <div className="space-y-2">
+      {task.description ? (
+        <p className="whitespace-pre-wrap break-words rounded-2xl bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:bg-[#1e2940] dark:text-[#e6ebf2]">{task.description}</p>
+      ) : null}
+      <div className="flex flex-wrap gap-1.5">
+        <span className={`${chip} bg-[#f3efe8] text-[#5c6574] dark:bg-[#2c3850] dark:text-[#d5deea]`}>
+          <Timer className="h-3.5 w-3.5" /> {timeGiven(task)}
+        </span>
+        {task.isImportant ? <span className={`${chip} bg-[#fff1c2] text-[#8a6a12]`}>★ Important for exams</span> : null}
+        {task.proofPhotos.length > 0 ? (
+          <span className={`${chip} bg-[#d7ebff] text-[#1d4f86]`}>
+            <Camera className="h-3.5 w-3.5" /> Photo of work sent
+          </span>
+        ) : null}
+        {completion.reviewStatus === "APPROVED" ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ You checked it</span> : null}
+        {completion.reviewStatus === "REDO" ? <span className={`${chip} bg-[#ffe4d4] text-[#9a4e2d]`}>↺ Redo asked</span> : null}
+      </div>
+      {completion.reviewStatus === "REDO" && completion.reviewNote ? (
+        <p className="text-sm font-bold text-[#9a4e2d] dark:text-[#ffcfb0]">Redo note: {completion.reviewNote}</p>
+      ) : null}
+      <ul className="space-y-0.5 text-xs font-bold text-slate-500 dark:text-[#b7c0ce]">
+        <li>
+          Added {formatDateTime(task.createdAt)}
+          {task.createdBy?.name ? ` by ${task.createdBy.name}` : ""}
+          {task.updatedAt && task.updatedAt.slice(0, 19) !== task.createdAt.slice(0, 19) ? ` · Last changed ${formatDateTime(task.updatedAt)}` : ""}
+        </li>
+        {completion.startedAt ? <li>Started {formatDateTime(completion.startedAt)}</li> : null}
+        {completion.completedAt ? (
+          <li className={over ? "text-[#b86a45] dark:text-[#ffb48a]" : ""}>
+            Finished {formatDateTime(completion.completedAt)}
+            {took ? ` · took ${took}` : ""}
+            {over ? ` (over the ${task.timerMinutes} min given)` : ""}
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}
 
 export function TaskBrowser({
   audience,
@@ -384,6 +439,9 @@ export function TaskBrowser({
               <div className="mt-3">
                 <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
               </div>
+              <div className="mt-3">
+                <TaskDetails task={task} />
+              </div>
               {task.attachments.length > 0 ? (
                 <div className="mt-3">
                   <AttachmentStrip files={task.attachments} />
@@ -411,8 +469,8 @@ export function TaskBrowser({
                 <th className="px-4 py-3 font-bold">Type</th>
                 <th className="px-4 py-3 font-bold">Subject</th>
                 <th className="px-4 py-3 font-bold">Date</th>
+                <th className="px-4 py-3 font-bold">Time given</th>
                 <th className="px-4 py-3 font-bold">Status</th>
-                <th className="px-4 py-3 font-bold">Completed</th>
                 <th className="px-4 py-3 font-bold">Actions</th>
               </tr>
             </thead>
@@ -427,6 +485,9 @@ export function TaskBrowser({
                       {task.title}
                     </Link>
                     {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
+                    <div className="mt-2 max-w-md">
+                      <TaskDetails task={task} />
+                    </div>
                     {task.attachments.length > 0 ? (
                       <div className="mt-2">
                         <AttachmentStrip files={task.attachments} size="sm" />
@@ -437,9 +498,9 @@ export function TaskBrowser({
                   <td className="px-4 py-3">
                     <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
                   </td>
-                  <td className="px-4 py-3">{formatLongDate(task.assignedDate)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatLongDate(task.assignedDate)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{task.timerMinutes ? `${task.timerMinutes} min` : "No limit"}</td>
                   <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : task.completion.startedAt ? "Started" : "Pending"}</td>
-                  <td className="px-4 py-3">{task.completion.completedAt ? formatDateTime(task.completion.completedAt) : "—"}</td>
                   <td className="px-4 py-3">
                     <span className="flex gap-2">
                       <Link href={editHref(task.id)} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
