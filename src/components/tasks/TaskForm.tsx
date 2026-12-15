@@ -6,11 +6,12 @@ import { BookmarkPlus, Trash2, X } from "lucide-react";
 import { upload } from "@vercel/blob/client";
 import { api, ApiClientError } from "@/lib/client";
 import { addDays, todayISO } from "@/lib/dates";
-import type { RepeatMode, Subject, Task, TaskTemplate, TaskType } from "@/lib/types";
+import type { Exam, RepeatMode, Subject, Task, TaskTemplate, TaskType } from "@/lib/types";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
 import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner, Spinner } from "@/components/ui";
 import { notify } from "@/components/ui/Toast";
+import { ownDateOf } from "./TaskDate";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -53,7 +54,7 @@ export function EditTask({ id }: { id: string }) {
 /** Where to go after saving an edit: the list Mum came from, or that day's task list. */
 function afterEdit(back: string | null, task: Task) {
   if (back && back.startsWith("/mother/") && !back.startsWith("//")) return back;
-  return `/mother/tasks?date=${task.assignedDate.slice(0, 10)}`;
+  return `/mother/tasks?date=${ownDateOf(task)}`;
 }
 
 export function TaskForm({ task }: { task?: Task }) {
@@ -66,6 +67,8 @@ export function TaskForm({ task }: { task?: Task }) {
   const [subjectId, setSubjectId] = useState(task?.subject.id ?? "");
   const [assignedDate, setAssignedDate] = useState(task?.assignedDate ?? todayISO());
   const [isImportant, setIsImportant] = useState(task?.isImportant ?? false);
+  const [examId, setExamId] = useState(task?.exam?.id ?? "");
+  const [exams, setExams] = useState<Exam[]>([]);
   const [timerMinutes, setTimerMinutes] = useState(task?.timerMinutes ? String(task.timerMinutes) : "");
   const [images, setImages] = useState<Preview[]>([]);
   const [pdfs, setPdfs] = useState<File[]>([]);
@@ -89,6 +92,9 @@ export function TaskForm({ task }: { task?: Task }) {
         setSubjects(data.subjects);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load subjects"));
+    api<{ exams: Exam[] }>("/api/exams")
+      .then((data) => setExams(data.exams))
+      .catch(() => setExams([]));
     if (creating) {
       api<{ templates: TaskTemplate[] }>("/api/templates")
         .then((data) => setTemplates(data.templates))
@@ -111,6 +117,7 @@ export function TaskForm({ task }: { task?: Task }) {
     setSubjectId("");
     setAssignedDate(todayISO());
     setIsImportant(false);
+    setExamId("");
     setTimerMinutes("");
     setImages((current) => {
       current.forEach((image) => URL.revokeObjectURL(image.url));
@@ -221,6 +228,11 @@ export function TaskForm({ task }: { task?: Task }) {
       setError("Choose a subject for this task.");
       return;
     }
+    if (isImportant && !examId) {
+      setFields({ examId: "Choose the exam" });
+      setError("Choose which exam this starred task is for.");
+      return;
+    }
     setSaving(true);
     setError("");
     setFields({});
@@ -233,6 +245,7 @@ export function TaskForm({ task }: { task?: Task }) {
         form.set("subjectId", subjectId);
         form.set("assignedDate", assignedDate);
         form.set("isImportant", String(isImportant));
+        if (isImportant) form.set("examId", examId);
         if (timerMinutes) form.set("timerMinutes", timerMinutes);
         if (repeatMode !== "none" && repeatUntil) {
           form.set("repeatMode", repeatMode);
@@ -264,7 +277,16 @@ export function TaskForm({ task }: { task?: Task }) {
       }
       const data = await api<{ task: Task }>(`/api/tasks/${task.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ title, description, type, subjectId, assignedDate, isImportant, timerMinutes: timerMinutes ? Number(timerMinutes) : null }),
+        body: JSON.stringify({
+          title,
+          description,
+          type,
+          subjectId,
+          assignedDate,
+          isImportant,
+          examId: isImportant ? examId : null,
+          timerMinutes: timerMinutes ? Number(timerMinutes) : null,
+        }),
       });
       for (const id of removed) {
         await api(`/api/tasks/${task.id}/attachments/${id}`, { method: "DELETE" });
@@ -404,10 +426,31 @@ export function TaskForm({ task }: { task?: Task }) {
       <Field label="Notes / instructions" error={fields.description}>
         <textarea className={`${inputClass} min-h-36`} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={8000} />
       </Field>
-      <label className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 font-bold text-amber-900 dark:bg-[#3a3424] dark:text-[#fff1c2]">
-        <input type="checkbox" checked={isImportant} onChange={(event) => setIsImportant(event.target.checked)} className="h-5 w-5" />
-        Important for exam
-      </label>
+      <div className="space-y-3 rounded-2xl bg-amber-50 px-4 py-3 dark:bg-[#3a3424]">
+        <label className="flex items-center gap-3 font-bold text-amber-900 dark:text-[#fff1c2]">
+          <input type="checkbox" checked={isImportant} onChange={(event) => setIsImportant(event.target.checked)} className="h-5 w-5" />
+          Important for exam
+        </label>
+        {isImportant ? (
+          <Field label="Which exam?" error={fields.examId}>
+            <MenuSelect
+              label="Exam"
+              value={examId}
+              onChange={(value) => {
+                setExamId(value);
+                setFields((current) => {
+                  const next = { ...current };
+                  delete next.examId;
+                  return next;
+                });
+                setError("");
+              }}
+              placeholder={exams.length ? "Choose the exam" : "Add exams in Settings first"}
+              options={exams.map((exam) => ({ value: exam.id, label: exam.name }))}
+            />
+          </Field>
+        ) : null}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Images">
           <input key={`images-${fileEpoch}`} className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={!uploadReady} onChange={(event) => addImages(event.target.files)} />

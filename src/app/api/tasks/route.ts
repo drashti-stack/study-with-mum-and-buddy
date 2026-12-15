@@ -36,6 +36,7 @@ export async function GET(request: Request) {
       type: url.searchParams.get("type") || undefined,
       status: url.searchParams.get("status") || undefined,
       important: url.searchParams.get("important") || undefined,
+      examId: url.searchParams.get("examId") || undefined,
       overdue: url.searchParams.get("overdue") || undefined,
     };
     const result = await listTasks(filters);
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
       subjectId: String(form.get("subjectId") ?? ""),
       assignedDate: String(form.get("assignedDate") ?? ""),
       isImportant: form.get("isImportant") === "true",
+      examId: form.get("examId") ? String(form.get("examId")) : null,
       timerMinutes: form.get("timerMinutes") ? Number(form.get("timerMinutes")) : null,
     });
     const images = filesFrom(form, "images");

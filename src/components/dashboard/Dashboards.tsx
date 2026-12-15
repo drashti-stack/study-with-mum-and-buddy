@@ -169,7 +169,7 @@ export function MotherDashboard() {
   const cards = [
     ["All tasks", data.stats.total, "/mother/tasks", "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]"],
     ["Today's homework", data.stats.todayHomework, "/mother/tasks", "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]"],
-    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks", "bg-[#d5f5ea] text-[#1a6b58] dark:bg-[#1f4038]"],
+    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks", "bg-[#d5f5ea] text-[#1a6b58] dark:bg-[#1f4038] dark:text-[#7fd6b4]"],
     ["Completed", data.stats.completed, "/mother/tasks", "bg-[#d8f3c8] text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]"],
     ["Pending", data.stats.pending, "/mother/tasks", "bg-[#ffd6e0] text-[#9a3458] dark:bg-[#4a2433] dark:text-[#f3a0b8]"],
     ["Exam tasks", data.stats.important, "/mother/exams", "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]"],
@@ -206,14 +206,21 @@ export function MotherDashboard() {
         <h1 className="mt-1 text-3xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{formatLongDate(todayISO())}</h1>
       </section>
       <RemindNow childName={data.childName} />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
         {cards.map(([label, value, href, tone]) => (
-          <Link key={label} href={href} className={`rounded-3xl p-5 shadow-sm ${tone}`}>
-            <p className="text-sm font-extrabold opacity-80">{label}</p>
-            <p className="mt-2 text-4xl font-extrabold">{value}</p>
+          <Link key={label} href={href} className={`min-w-0 rounded-2xl px-3 py-2 shadow-sm ${tone}`}>
+            <p className="text-2xl font-extrabold leading-tight">{value}</p>
+            <p className="truncate text-xs font-extrabold opacity-80" title={label}>
+              {label}
+            </p>
           </Link>
         ))}
       </div>
+      {data.stats.movedToday > 0 ? (
+        <p className="-mt-2 text-xs font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+          + {data.stats.movedToday} unfinished {data.stats.movedToday === 1 ? "task" : "tasks"} moved to today from earlier days (not counted in today&apos;s homework and classwork).
+        </p>
+      ) : null}
       {data.overdueCount > 0 ? (
         <Link href="/mother/overdue" className="flex items-center justify-between gap-3 rounded-3xl bg-[#ffd6e0] p-5 font-extrabold text-[#9a3458] shadow-sm dark:bg-[#4a2433] dark:text-[#f3a0b8]">
           <span>
@@ -261,9 +268,9 @@ export function MotherDashboard() {
         {data.todayTasks.length > 0 ? (
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {statusGroups.map((group) => (
-              <a key={group.key} href={`#today-${group.key}`} className={`rounded-3xl p-3 text-center shadow-sm sm:p-4 ${group.tone}`}>
-                <p className="text-3xl font-extrabold">{group.tasks.length}</p>
-                <p className="text-xs font-extrabold opacity-80 sm:text-sm">{group.label}</p>
+              <a key={group.key} href={`#today-${group.key}`} className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-2 shadow-sm ${group.tone}`}>
+                <span className="text-xl font-extrabold leading-none">{group.tasks.length}</span>
+                <span className="truncate text-xs font-extrabold opacity-80">{group.label}</span>
               </a>
             ))}
           </div>

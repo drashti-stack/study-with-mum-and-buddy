@@ -42,7 +42,7 @@ model User {
 }
 
 model AppSetting {
-  id                  String   @id
+  id                  String    @id
   childCanReopenTasks Boolean   @default(false) @map("child_can_reopen_tasks")
   childMessage        String    @default("") @map("child_message")
   childMessageAt      DateTime? @map("child_message_at")
@@ -56,33 +56,70 @@ model AppSetting {
 }
 
 model Subject {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id        String         @id @default(cuid())
+  name      String         @unique
+  sortOrder Int            @default(0) @map("sort_order")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
   tasks     Task[]
   templates TaskTemplate[]
+  examFiles ExamFile[]
 
   @@map("subjects")
 }
 
+/// An exam Mum prepares for (FA1, SA1, …). Starred tasks belong to one; Mum uploads papers per exam and subject.
+model Exam {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  sortOrder Int        @default(0) @map("sort_order")
+  createdAt DateTime   @default(now()) @map("created_at")
+  tasks     Task[]
+  files     ExamFile[]
+
+  @@map("exams")
+}
+
+/// A syllabus, sample paper or picture Mum uploaded for an exam and subject.
+model ExamFile {
+  id        String         @id @default(cuid())
+  examId    String         @map("exam_id")
+  subjectId String         @map("subject_id")
+  filePath  String         @map("file_path")
+  fileName  String         @map("file_name")
+  fileType  String         @map("file_type")
+  kind      AttachmentKind
+  sizeBytes Int            @map("size_bytes")
+  content   Bytes?
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([examId])
+  @@index([subjectId])
+  @@map("exam_files")
+}
+
 model Task {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   title        String
-  description  String   @default("")
+  description  String    @default("")
   type         TaskType
-  subjectId    String   @map("subject_id")
-  assignedDate DateTime @map("assigned_date") @db.Date
+  subjectId    String    @map("subject_id")
+  assignedDate DateTime  @map("assigned_date") @db.Date
   /// The task's own date, kept when Mum moves it to another day (e.g. an unfinished task to today).
   originalDate DateTime? @map("original_date") @db.Date
-  isImportant  Boolean  @default(false) @map("is_important")
-  timerMinutes Int?     @map("timer_minutes")
-  createdById  String   @map("created_by")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  isImportant  Boolean   @default(false) @map("is_important")
+  /// The exam a starred task is for (FA1, SA1, …).
+  examId       String?   @map("exam_id")
+  timerMinutes Int?      @map("timer_minutes")
+  createdById  String    @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   subject       Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  exam          Exam?            @relation(fields: [examId], references: [id], onDelete: SetNull)
   createdBy     User             @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
   attachments   Attachment[]
   completions   TaskCompletion[]
@@ -92,6 +129,7 @@ model Task {
   @@index([type])
   @@index([subjectId])
   @@index([isImportant])
+  @@index([examId])
   @@index([createdById])
   @@map("tasks")
 }
@@ -116,18 +154,18 @@ model Attachment {
 }
 
 model TaskCompletion {
-  id          String    @id @default(cuid())
-  taskId      String    @map("task_id")
-  childId     String    @map("child_id")
-  isCompleted Boolean   @default(true) @map("is_completed")
-  startedAt   DateTime? @map("started_at")
-  completedAt DateTime? @map("completed_at")
+  id           String    @id @default(cuid())
+  taskId       String    @map("task_id")
+  childId      String    @map("child_id")
+  isCompleted  Boolean   @default(true) @map("is_completed")
+  startedAt    DateTime? @map("started_at")
+  completedAt  DateTime? @map("completed_at")
   // Mum's check of the photo: APPROVED, or REDO with a note (the task goes back to "doing").
   reviewStatus String?   @map("review_status")
   reviewNote   String    @default("") @map("review_note")
   reviewedAt   DateTime? @map("reviewed_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   child User @relation(fields: [childId], references: [id], onDelete: Cascade)

@@ -155,7 +155,7 @@ export function TaskCard({
             </Badge>
             {task.isImportant ? (
               <Badge className="bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]">
-                <Star className="h-3.5 w-3.5 fill-[#f6c94a] text-[#f6c94a]" /> Star
+                <Star className="h-3.5 w-3.5 fill-[#f6c94a] text-[#f6c94a]" /> {task.exam ? task.exam.name : "Star"}
               </Badge>
             ) : null}
             {task.timerMinutes ? (

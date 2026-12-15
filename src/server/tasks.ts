@@ -36,16 +36,16 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
     } catch {
       throw new ApiError(400, "Choose a valid month");
     }
-    where.assignedDate = { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) };
+    onOwnDate(where, { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) });
   }
   if (filters.from && filters.to && !filters.date) {
     try {
-      where.assignedDate = { gte: parseDateOnly(filters.from), lte: parseDateOnly(filters.to) };
+      onOwnDate(where, { gte: parseDateOnly(filters.from), lte: parseDateOnly(filters.to) });
     } catch {
       throw new ApiError(400, "Choose valid dates");
     }
   }
-  if (filters.date) where.assignedDate = parseDateOnly(filters.date);
+  if (filters.date) onOwnDate(where, { equals: parseDateOnly(filters.date) });
   if (filters.overdue === "true") {
     where.assignedDate = { lt: parseDateOnly(todayISO()) };
     where.NOT = { completions: { some: { childId, isCompleted: true } } };
@@ -54,6 +54,10 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
   if (filters.type === "HOMEWORK" || filters.type === "CLASSWORK") where.type = filters.type;
   if (filters.important === "true") where.isImportant = true;
   if (filters.important === "false") where.isImportant = false;
+  if (filters.examId) {
+    where.isImportant = true;
+    where.examId = filters.examId === "none" ? null : filters.examId;
+  }
   if (filters.status === "completed") {
     where.completions = { some: { childId, isCompleted: true } };
   }
@@ -69,17 +73,34 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
  */
 export const TASKS_OF_A_DAY: Prisma.TaskOrderByWithRelationInput[] = [{ originalDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }];
 
+/** A task's own date: the day it was set for, even after Mum moved it to another day. */
+export function ownDate(task: { assignedDate: Date; originalDate: Date | null }) {
+  return formatDateOnly(task.originalDate ?? task.assignedDate);
+}
+
+/** Date searches use the task's own date, not the day it was moved to. */
+function onOwnDate(where: Prisma.TaskWhereInput, range: Prisma.DateTimeFilter) {
+  const and = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+  where.AND = [...and, { OR: [{ originalDate: null, assignedDate: range }, { originalDate: range }] }];
+}
+
 export async function listTasks(filters: TaskFilters) {
   const childId = await getChildId();
   const tasks = await prisma.task.findMany({
     where: taskWhere(filters, childId),
     include: taskInclude,
-    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, ...TASKS_OF_A_DAY] : [{ assignedDate: "desc" }, ...TASKS_OF_A_DAY],
+    orderBy: [{ assignedDate: "desc" }, ...TASKS_OF_A_DAY],
     take: 500,
   });
+  // Group by the task's own date (newest day first, or oldest first for a month), keeping each day's order.
+  const ascending = Boolean(filters.month && !filters.date);
+  const sorted = tasks
+    .map((task, index) => ({ task, index, day: ownDate(task) }))
+    .sort((a, b) => (a.day === b.day ? a.index - b.index : ascending ? a.day.localeCompare(b.day) : b.day.localeCompare(a.day)))
+    .map((item) => item.task);
   return {
-    tasks: tasks.map((task) => serializeTask(task, childId)),
-    total: tasks.length,
+    tasks: sorted.map((task) => serializeTask(task, childId)),
+    total: sorted.length,
   };
 }
 
@@ -172,6 +193,14 @@ async function persistClaimed(taskId: string, files: ClaimedFile[]) {
   });
 }
 
+/** The exam of a starred task (it must exist); unstarred tasks have none. */
+async function examFor(input: { isImportant: boolean; examId: string | null }) {
+  if (!input.isImportant) return null;
+  const exam = input.examId ? await prisma.exam.findUnique({ where: { id: input.examId } }) : null;
+  if (!exam) throw new ApiError(422, "Choose the exam", { examId: "Choose the exam" });
+  return exam.id;
+}
+
 export async function createTask(
   input: {
     title: string;
@@ -180,6 +209,7 @@ export async function createTask(
     subjectId: string;
     assignedDate: string;
     isImportant: boolean;
+    examId: string | null;
     timerMinutes: number | null;
   },
   images: File[],
@@ -189,6 +219,7 @@ export async function createTask(
 ) {
   const subject = await prisma.subject.findUnique({ where: { id: input.subjectId } });
   if (!subject) throw new ApiError(422, "Choose a valid subject", { subjectId: "Choose a valid subject" });
+  const examId = await examFor(input);
   if ((images.length > 0 || pdfs.length > 0) && stored.length > 0) {
     throw new ApiError(400, "Send each file once");
   }
@@ -202,6 +233,7 @@ export async function createTask(
       subjectId: input.subjectId,
       assignedDate: parseDateOnly(input.assignedDate),
       isImportant: input.isImportant,
+      examId,
       timerMinutes: input.timerMinutes,
       createdById: motherId,
     },
@@ -228,6 +260,7 @@ export async function updateTask(
     subjectId: string;
     assignedDate: string;
     isImportant: boolean;
+    examId: string | null;
     timerMinutes: number | null;
   },
 ) {
@@ -235,6 +268,7 @@ export async function updateTask(
   if (!existing) throw new ApiError(404, "Task not found");
   const subject = await prisma.subject.findUnique({ where: { id: input.subjectId } });
   if (!subject) throw new ApiError(422, "Choose a valid subject", { subjectId: "Choose a valid subject" });
+  const examId = await examFor(input);
   const task = await prisma.task.update({
     where: { id },
     data: {
@@ -246,6 +280,7 @@ export async function updateTask(
       // Choosing a new date in the edit form makes that the task's own date.
       ...(formatDateOnly(existing.assignedDate) === input.assignedDate ? {} : { originalDate: null }),
       isImportant: input.isImportant,
+      examId,
       timerMinutes: input.timerMinutes,
     },
   });
@@ -532,6 +567,7 @@ export async function copyTask(taskId: string, dates: string[]) {
         subjectId: task.subjectId,
         assignedDate: parseDateOnly(date),
         isImportant: task.isImportant,
+        examId: task.examId,
         timerMinutes: task.timerMinutes,
         createdById: task.createdById,
         attachments: {
@@ -726,7 +762,9 @@ export async function dashboardData() {
     include: taskInclude,
     orderBy: TASKS_OF_A_DAY,
   });
-  const all = await prisma.task.findMany({ select: { type: true, isImportant: true, assignedDate: true } });
+  const all = await prisma.task.findMany({ select: { type: true, isImportant: true, assignedDate: true, originalDate: true } });
+  // Today's own tasks; unfinished tasks Mum moved in from earlier days are counted on their own.
+  const todayOwn = all.filter((task) => formatDateOnly(task.assignedDate) === today && !task.originalDate);
   const notifications = await prisma.notification.findMany({
     where: { user: { role: "MOTHER" }, taskId: { not: null } },
     orderBy: { createdAt: "desc" },
@@ -764,8 +802,9 @@ export async function dashboardData() {
       .sort((a, b) => (b.completion.completedAt ?? "").localeCompare(a.completion.completedAt ?? "")),
     stats: {
       total: report.totals.assigned,
-      todayHomework: all.filter((task) => formatDateOnly(task.assignedDate) === today && task.type === "HOMEWORK").length,
-      todayClasswork: all.filter((task) => formatDateOnly(task.assignedDate) === today && task.type === "CLASSWORK").length,
+      todayHomework: todayOwn.filter((task) => task.type === "HOMEWORK").length,
+      todayClasswork: todayOwn.filter((task) => task.type === "CLASSWORK").length,
+      movedToday: all.filter((task) => formatDateOnly(task.assignedDate) === today && task.originalDate).length,
       completed: report.totals.completed,
       pending: report.totals.pending,
       important: report.important.assigned,
@@ -792,16 +831,12 @@ export async function calendarMonth(month: string) {
     throw new ApiError(400, "Choose a valid month");
   }
   const childId = await getChildId();
-  const tasks = await prisma.task.findMany({
-    where: {
-      assignedDate: { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) },
-    },
-    include: taskInclude,
-    orderBy: TASKS_OF_A_DAY,
-  });
+  const where: Prisma.TaskWhereInput = {};
+  onOwnDate(where, { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) });
+  const tasks = await prisma.task.findMany({ where, include: taskInclude, orderBy: TASKS_OF_A_DAY });
   const days: Record<string, CalendarDay> = {};
   for (const task of tasks) {
-    const date = formatDateOnly(task.assignedDate);
+    const date = ownDate(task);
     const bucket = days[date] ?? { homework: 0, classwork: 0, important: 0, tasks: [] };
     if (task.type === "HOMEWORK") bucket.homework += 1;
     else bucket.classwork += 1;

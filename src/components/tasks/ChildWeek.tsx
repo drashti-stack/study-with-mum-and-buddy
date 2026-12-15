@@ -10,6 +10,7 @@ import { Buddy } from "@/components/ui/Characters";
 import { ErrorBanner, Spinner } from "@/components/ui";
 import { byNewest } from "@/components/dashboard/Dashboards";
 import { TaskCard } from "./TaskCard";
+import { ownDateOf } from "./TaskDate";
 
 type Range = "today" | "week" | "month";
 type Show = "all" | "pending" | "completed";
@@ -73,7 +74,7 @@ export function ChildWeek() {
 
   const byDay = useMemo(() => {
     const map: Record<string, Task[]> = {};
-    for (const task of tasks) (map[task.assignedDate.slice(0, 10)] ??= []).push(task);
+    for (const task of tasks) (map[ownDateOf(task)] ??= []).push(task);
     return map;
   }, [tasks]);
 

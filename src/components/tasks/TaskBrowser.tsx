@@ -10,7 +10,7 @@ import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
 import { AttachmentStrip } from "./ImageGallery";
-import { TaskDate } from "@/components/tasks/TaskDate";
+import { ownDateOf, TaskDate } from "@/components/tasks/TaskDate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
@@ -27,7 +27,7 @@ function timeGiven(task: Task) {
 /** Just the time on the task's own day ("3:20 pm"), otherwise date and time. */
 function when(iso: string, task: Task) {
   const full = formatDateTime(iso);
-  return todayISO(new Date(iso)) === task.assignedDate.slice(0, 10) ? full.split(", ")[1] ?? full : full;
+  return todayISO(new Date(iso)) === ownDateOf(task) ? full.split(", ")[1] ?? full : full;
 }
 
 /** Minutes Kahaan spent, from Start to Done ("23 min", "95 min", "less than 1 min"). Null until both are known. */
@@ -59,7 +59,7 @@ function TaskDetails({ task, times = true }: { task: Task; times?: boolean }) {
         <span className={`${chip} bg-[#f3efe8] text-[#5c6574] dark:bg-[#2c3850] dark:text-[#d5deea]`}>
           <Timer className="h-3.5 w-3.5" /> {timeGiven(task)}
         </span>
-        {task.isImportant ? <span className={`${chip} bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]`}>★ Important for exams</span> : null}
+        {task.isImportant ? <span className={`${chip} bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]`}>★ {task.exam ? task.exam.name : "Important for exams"}</span> : null}
         {task.proofPhotos.length > 0 ? (
           <span className={`${chip} bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]`}>
             <Camera className="h-3.5 w-3.5" /> Photo of work sent
@@ -91,6 +91,8 @@ export function TaskBrowser({
   overdueOnly = false,
   searchPage = false,
   initialDate,
+  examId,
+  embedded = false,
 }: {
   audience: "mother" | "child";
   title: string;
@@ -102,6 +104,10 @@ export function TaskBrowser({
   searchPage?: boolean;
   /** Day to open Mum's Tasks list on (from ?date=), e.g. after editing a task. */
   initialDate?: string;
+  /** Starred tasks of one exam ("none": starred tasks without an exam yet). */
+  examId?: string;
+  /** Shown inside another page: no page title. */
+  embedded?: boolean;
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -182,6 +188,7 @@ export function TaskBrowser({
     if (type) params.set("type", type);
     if (status) params.set("status", status);
     if (important) params.set("important", important);
+    if (examId) params.set("examId", examId);
     // reloadKey forces a fresh load after moving or deleting tasks.
     return `${params.toString()}#${reloadKey}`;
   })();
@@ -232,7 +239,7 @@ export function TaskBrowser({
 
   return (
     <div className="space-y-5">
-      {audience === "mother" ? (
+      {embedded ? null : audience === "mother" ? (
         <PageBanner title={title} body={intro}>
           {overdueOnly ? null : !importantOnly ? (
             <button type="button" className={buttonClass} onClick={() => router.push(`/mother/tasks/new?n=${crypto.randomUUID()}`)}>

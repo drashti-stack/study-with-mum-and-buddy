@@ -52,12 +52,13 @@ export async function deleteSubject(id: string, withTasks: boolean) {
     const label = taskIds.length === 1 ? "1 task" : `${taskIds.length} tasks`;
     throw new ApiError(409, `${subject.name} still has ${label}. Confirm to remove those tasks too.`);
   }
+  const examFiles = await prisma.examFile.findMany({ where: { subjectId: id }, select: { filePath: true } });
   await prisma.$transaction(async (tx) => {
     if (taskIds.length > 0) {
       await tx.task.deleteMany({ where: { subjectId: id } });
     }
     await tx.subject.delete({ where: { id } });
   });
-  await Promise.all(filePaths.map((filePath) => removeStored(filePath)));
+  await Promise.all([...filePaths, ...examFiles.map((file) => file.filePath)].map((filePath) => removeStored(filePath)));
   await Promise.all(taskIds.map((taskId) => removeTaskFolder(taskId)));
 }

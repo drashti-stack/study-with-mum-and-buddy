@@ -101,6 +101,7 @@ async function main() {
   await prisma.taskCompletion.deleteMany();
   await prisma.attachment.deleteMany();
   await prisma.task.deleteMany();
+  await prisma.examFile.deleteMany();
   await prisma.subject.deleteMany();
   await prisma.user.deleteMany();
   await prisma.appSetting.deleteMany();
@@ -195,6 +196,7 @@ async function main() {
     },
   ];
 
+  const firstExam = await prisma.exam.findFirst({ orderBy: { sortOrder: "asc" } });
   for (const sample of samples) {
     const task = await prisma.task.create({
       data: {
@@ -204,6 +206,8 @@ async function main() {
         subjectId: subjects[sample.subject].id,
         assignedDate: new Date(`${sample.day}T00:00:00.000Z`),
         isImportant: sample.important,
+        // Starred sample work belongs to the first exam (FA1).
+        examId: sample.important ? firstExam?.id ?? null : null,
         createdById: mother.id,
       },
     });

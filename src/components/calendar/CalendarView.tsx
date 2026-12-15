@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Pencil, Star, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { currentMonth, formatDateTime, formatLongDate, monthCells, monthTitle, shiftMonth, todayISO } from "@/lib/dates";
 import type { CalendarDay, Task } from "@/lib/types";
-import { TaskDate } from "@/components/tasks/TaskDate";
+import { ownDateOf, TaskDate } from "@/components/tasks/TaskDate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Badge, EmptyState, ErrorBanner, iconButtonClass, Spinner, subjectTone } from "@/components/ui";
 
@@ -33,7 +33,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
   const cells = useMemo(() => monthCells(month), [month]);
   const selectedDay = days[selected];
   const href = (id: string) => (audience === "mother" ? `/mother/tasks/${id}` : `/child/tasks/${id}`);
-  const visibleTasks = wholeMonth ? tasks : tasks.filter((task) => task.assignedDate === selected);
+  const visibleTasks = wholeMonth ? tasks : tasks.filter((task) => ownDateOf(task) === selected);
   const pendingTask = tasks.find((task) => task.id === pendingDelete) ?? null;
 
   function openMonth(next: string) {

@@ -8,6 +8,7 @@ import type { ReminderSettings } from "@/lib/types";
 import { REMINDER_SLOTS, slotLabel } from "@/lib/reminders";
 import { buttonClass, ErrorBanner, PageBanner, Spinner } from "@/components/ui";
 import { PushToggle } from "@/components/ui/PushToggle";
+import { ExamsManager } from "@/components/exams/ExamsManager";
 
 type Settings = ReminderSettings & { childCanReopenTasks: boolean };
 
@@ -140,6 +141,7 @@ export function SettingsForm() {
         offLabel="Turn on"
         onLabel={`You'll get a notification on this phone when ${CHILD_NAME} finishes a task.`}
       />
+      <ExamsManager />
       <Link href="/mother/subjects" className={`${buttonClass} w-fit`}>
         Add or remove subjects
       </Link>

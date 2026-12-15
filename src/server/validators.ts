@@ -8,7 +8,11 @@ export const taskSchema = z.object({
   subjectId: z.string().min(1, "Choose a subject"),
   assignedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date"),
   isImportant: z.boolean(),
+  examId: z.string().max(60).nullable().optional().default(null),
   timerMinutes: z.number().int().min(1, "Choose a time").max(240, "Keep it under 4 hours").nullable().optional().default(null),
+}).superRefine((value, ctx) => {
+  // A task starred for exams says which exam it is for.
+  if (value.isImportant && !value.examId) ctx.addIssue({ code: "custom", message: "Choose the exam", path: ["examId"] });
 });
 
 export const storedUploadSchema = z.object({
@@ -18,6 +22,14 @@ export const storedUploadSchema = z.object({
 });
 
 export const storedUploadsSchema = z.array(storedUploadSchema).max(11);
+
+export const examSchema = z.object({
+  name: z.string().trim().min(1, "Type an exam name").max(30, "That name is too long"),
+});
+
+export const examFileSchema = z.object({
+  subjectId: z.string().min(1, "Choose a subject"),
+});
 
 export const subjectSchema = z.object({
   name: z.string().trim().min(1, "Type a subject name").max(60, "That name is too long"),

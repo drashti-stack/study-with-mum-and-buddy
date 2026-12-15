@@ -47,6 +47,8 @@ export type Task = {
   /** The task's own date when Mum moved it to another day; null if never moved. */
   originalDate: string | null;
   isImportant: boolean;
+  /** The exam a starred task is for (FA1, SA1, …). */
+  exam: { id: string; name: string } | null;
   /** Optional time limit Mum set for this task, in minutes. */
   timerMinutes: number | null;
   createdAt: string;
@@ -176,8 +178,11 @@ export type DashboardData = {
   goals: RewardGoal[];
   stats: {
     total: number;
+    /** Today's own homework and classwork (not counting tasks moved in from earlier days). */
     todayHomework: number;
     todayClasswork: number;
+    /** Unfinished tasks Mum moved to today from earlier days. */
+    movedToday: number;
     completed: number;
     pending: number;
     important: number;
@@ -211,6 +216,22 @@ export type TaskFilters = {
   type?: string;
   status?: string;
   important?: string;
+  /** Starred tasks for one exam, or "none" for starred tasks without an exam yet. */
+  examId?: string;
   /** Unfinished tasks from before today. */
   overdue?: string;
+};
+
+/** An exam Mum prepares for (FA1, SA1, …), with how many starred tasks and papers it has. */
+export type Exam = {
+  id: string;
+  name: string;
+  taskCount: number;
+  fileCount: number;
+};
+
+/** A syllabus, sample paper or picture Mum uploaded for an exam and subject. */
+export type ExamFile = Attachment & {
+  examId: string;
+  subject: { id: string; name: string };
 };

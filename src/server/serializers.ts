@@ -5,6 +5,7 @@ import type { Completion, Task } from "@/lib/types";
 
 const taskInclude = {
   subject: true,
+  exam: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
   attachments: { orderBy: { createdAt: "asc" as const }, omit: { content: true } },
   completions: { include: { child: { select: { id: true, name: true } } } },
@@ -63,6 +64,7 @@ export function serializeTask(task: TaskRecord, childId: string | null): Task {
     assignedDate: formatDateOnly(task.assignedDate),
     originalDate: task.originalDate ? formatDateOnly(task.originalDate) : null,
     isImportant: task.isImportant,
+    exam: task.isImportant ? task.exam : null,
     timerMinutes: task.timerMinutes,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),

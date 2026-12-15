@@ -1,12 +1,5 @@
-import { TaskBrowser } from "@/components/tasks/TaskBrowser";
+import { ExamBoard } from "@/components/exams/ExamBoard";
 
 export default function Page() {
-  return (
-    <TaskBrowser
-      audience="mother"
-      title="Exam preparation"
-      intro="Everything marked important for exams, with notes, pictures, and PDFs."
-      importantOnly
-    />
-  );
+  return <ExamBoard audience="mother" />;
 }
