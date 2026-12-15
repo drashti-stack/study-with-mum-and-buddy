@@ -101,3 +101,28 @@ export function percent(completed: number, total: number) {
   if (total <= 0) return 0;
   return Math.round((completed / total) * 100);
 }
+
+/** The month `delta` months from `month` (YYYY-MM). */
+export function shiftMonth(month: string, delta: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Calendar grid cells for a month, Monday first; null for the blanks around it. */
+export function monthCells(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const first = new Date(Date.UTC(year, monthNumber - 1, 1));
+  const lead = (first.getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const cells: Array<string | null> = [];
+  for (let index = 0; index < lead; index += 1) cells.push(null);
+  for (let day = 1; day <= count; day += 1) cells.push(`${month}-${String(day).padStart(2, "0")}`);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/** "December 2026". */
+export function monthTitle(month: string) {
+  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00.000Z`));
+}

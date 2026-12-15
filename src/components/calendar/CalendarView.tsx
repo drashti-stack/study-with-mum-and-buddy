@@ -4,33 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pencil, Star, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
-import { currentMonth, formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
+import { currentMonth, formatDateTime, formatLongDate, monthCells, monthTitle, shiftMonth, todayISO } from "@/lib/dates";
 import type { CalendarDay, Task } from "@/lib/types";
 import { TaskDate } from "@/components/tasks/TaskDate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Badge, EmptyState, ErrorBanner, iconButtonClass, Spinner, subjectTone } from "@/components/ui";
-
-function shift(month: string, delta: number) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
-
-function cellsFor(month: string) {
-  const [year, monthNumber] = month.split("-").map(Number);
-  const first = new Date(Date.UTC(year, monthNumber - 1, 1));
-  const lead = (first.getUTCDay() + 6) % 7;
-  const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  const cells: Array<string | null> = [];
-  for (let index = 0; index < lead; index += 1) cells.push(null);
-  for (let day = 1; day <= count; day += 1) cells.push(`${month}-${String(day).padStart(2, "0")}`);
-  while (cells.length % 7) cells.push(null);
-  return cells;
-}
-
-function monthTitle(month: string) {
-  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T12:00:00.000Z`));
-}
 
 /** To do / Started / Done, always on one line. */
 function StatusBadge({ task }: { task: Task }) {
@@ -52,7 +30,7 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
   const [error, setError] = useState("");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const cells = useMemo(() => cellsFor(month), [month]);
+  const cells = useMemo(() => monthCells(month), [month]);
   const selectedDay = days[selected];
   const href = (id: string) => (audience === "mother" ? `/mother/tasks/${id}` : `/child/tasks/${id}`);
   const visibleTasks = wholeMonth ? tasks : tasks.filter((task) => task.assignedDate === selected);
@@ -129,13 +107,13 @@ export function CalendarView({ audience }: { audience: "mother" | "child" }) {
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-white/90 p-1.5 shadow-sm dark:bg-[#2c3850]">
-            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850] dark:text-[#9ec9f5]" onClick={() => openMonth(shift(month, -1))} aria-label="Previous month">
+            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850] dark:text-[#9ec9f5]" onClick={() => openMonth(shiftMonth(month, -1))} aria-label="Previous month">
               <ChevronLeft />
             </button>
             <button type="button" className="min-w-40 rounded-full px-3 py-2 text-center text-lg font-extrabold text-[#243044] dark:text-[#f4efe6]" onClick={() => setWholeMonth(true)}>
               {monthTitle(month)}
             </button>
-            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850] dark:text-[#9ec9f5]" onClick={() => openMonth(shift(month, 1))} aria-label="Next month">
+            <button type="button" className="rounded-full p-2 text-[#2f6fa8] transition hover:bg-[#e7f3ff] dark:hover:bg-[#2c3850] dark:text-[#9ec9f5]" onClick={() => openMonth(shiftMonth(month, 1))} aria-label="Next month">
               <ChevronRight />
             </button>
           </div>

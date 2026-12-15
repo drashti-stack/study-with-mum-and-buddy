@@ -38,7 +38,8 @@ function sticker(day: RewardDay) {
 }
 
 /** A sticker chart for the last week: a star for every day with all work finished. */
-export function StickerChart({ week }: { week: RewardDay[] }) {
+/** One sticker per day: `label` names the days shown (default "this week"). */
+export function StickerChart({ week, label = "this week" }: { week: RewardDay[]; label?: string }) {
   const today = todayISO();
   const full = week.filter((day) => day.assigned > 0 && day.completed === day.assigned).length;
   return (
@@ -46,10 +47,10 @@ export function StickerChart({ week }: { week: RewardDay[] }) {
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-xl font-extrabold">Sticker chart</h2>
         <p className="text-sm font-extrabold text-[#8a6a12] dark:text-[#f6c94a]">
-          {full} ⭐ this week
+          {full} ⭐ {label}
         </p>
       </div>
-      <ol className="grid grid-cols-8 gap-1 sm:gap-2">
+      <ol className="grid gap-1 sm:gap-2" style={{ gridTemplateColumns: `repeat(${week.length}, minmax(0, 1fr))` }}>
         {week.map((day) => {
           const item = sticker(day);
           const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "narrow" }).format(new Date(`${day.date}T12:00:00.000Z`));
