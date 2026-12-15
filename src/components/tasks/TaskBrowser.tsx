@@ -10,7 +10,6 @@ import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
 import { AttachmentStrip } from "./ImageGallery";
-import { timeTaken } from "./TaskTimer";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
@@ -30,13 +29,26 @@ function when(iso: string, task: Task) {
   return todayISO(new Date(iso)) === task.assignedDate.slice(0, 10) ? full.split(", ")[1] ?? full : full;
 }
 
-/** Everything Mum added to a task, and how it went, for her task lists. */
-function TaskDetails({ task }: { task: Task }) {
+/** Minutes Kahaan spent, from Start to Done ("23 min", "95 min", "less than 1 min"). Null until both are known. */
+function minutesSpent(task: Task) {
+  const { startedAt, completedAt } = task.completion;
+  if (!startedAt || !completedAt) return null;
+  const minutes = (new Date(completedAt).getTime() - new Date(startedAt).getTime()) / 60000;
+  if (minutes < 0) return null;
+  return { minutes, label: minutes < 1 ? "less than 1 min" : `${Math.round(minutes)} min` };
+}
+
+/** True when the time spent went over the time Mum gave. */
+function overTime(task: Task) {
+  const spent = minutesSpent(task);
+  return task.timerMinutes != null && spent != null && spent.minutes > task.timerMinutes;
+}
+
+/** Everything Mum added to a task, and how it went, for her task lists. `times` adds started, finished and time spent as tags. */
+function TaskDetails({ task, times = true }: { task: Task; times?: boolean }) {
   const { completion } = task;
-  const took = timeTaken(completion.startedAt, completion.completedAt);
-  const tookMinutes =
-    completion.startedAt && completion.completedAt ? (new Date(completion.completedAt).getTime() - new Date(completion.startedAt).getTime()) / 60000 : null;
-  const over = task.timerMinutes != null && tookMinutes != null && tookMinutes > task.timerMinutes;
+  const spent = minutesSpent(task);
+  const over = overTime(task);
   return (
     <div className="space-y-2">
       {task.description ? (
@@ -54,14 +66,13 @@ function TaskDetails({ task }: { task: Task }) {
         ) : null}
         {completion.reviewStatus === "APPROVED" ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ You checked it</span> : null}
         {completion.reviewStatus === "REDO" ? <span className={`${chip} bg-[#ffe4d4] text-[#9a4e2d]`}>↺ Redo asked</span> : null}
-        {completion.completedAt ? (
-          <span className={`${chip} ${over ? "bg-[#ffe4d4] text-[#9a4e2d]" : "bg-[#d5f5ea] text-[#1f7a68]"}`} title={over ? `Over the ${task.timerMinutes} min given` : undefined}>
-            ✓ Done {when(completion.completedAt, task)}
-            {took ? ` · took ${took}` : ""}
+        {times && completion.startedAt ? <span className={`${chip} bg-[#d7ebff] text-[#2f6fa8]`}>▶ Started {when(completion.startedAt, task)}</span> : null}
+        {times && completion.completedAt ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ Finished {when(completion.completedAt, task)}</span> : null}
+        {times && spent ? (
+          <span className={`${chip} ${over ? "bg-[#ffe4d4] text-[#9a4e2d]" : "bg-[#ece4ff] text-[#6d56b0]"}`} title={over ? `Over the ${task.timerMinutes} min given` : undefined}>
+            ⌛ Spent {spent.label}
             {over ? " (over time)" : ""}
           </span>
-        ) : completion.startedAt ? (
-          <span className={`${chip} bg-[#d7ebff] text-[#2f6fa8]`}>▶ Started {when(completion.startedAt, task)}</span>
         ) : null}
       </div>
       {completion.reviewStatus === "REDO" && completion.reviewNote ? (
@@ -464,7 +475,7 @@ export function TaskBrowser({
           ))}
         </div>
         <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm md:block dark:bg-[#243044]">
-          <table className="min-w-[860px] w-full text-left text-sm">
+          <table className="min-w-[1100px] w-full text-left text-sm">
             <thead className="border-b border-slate-100 text-slate-500 dark:text-[#b7c0ce] dark:border-[#3a465c]">
               <tr>
                 <th className="w-10 px-4 py-3 font-bold">
@@ -476,6 +487,9 @@ export function TaskBrowser({
                 <th className="px-4 py-3 font-bold">Date</th>
                 <th className="px-4 py-3 font-bold">Time given</th>
                 <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold">Started</th>
+                <th className="px-4 py-3 font-bold">Finished</th>
+                <th className="px-4 py-3 font-bold">Time spent</th>
                 <th className="px-4 py-3 font-bold">Actions</th>
               </tr>
             </thead>
@@ -491,7 +505,7 @@ export function TaskBrowser({
                     </Link>
                     {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
                     <div className="mt-2 max-w-md">
-                      <TaskDetails task={task} />
+                      <TaskDetails task={task} times={false} />
                     </div>
                     {task.attachments.length > 0 ? (
                       <div className="mt-2">
@@ -506,6 +520,12 @@ export function TaskBrowser({
                   <td className="whitespace-nowrap px-4 py-3">{formatLongDate(task.assignedDate)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{task.timerMinutes ? `${task.timerMinutes} min` : "No limit"}</td>
                   <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : task.completion.startedAt ? "Started" : "Pending"}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{task.completion.startedAt ? when(task.completion.startedAt, task) : "—"}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{task.completion.completedAt ? when(task.completion.completedAt, task) : "—"}</td>
+                  <td className={`whitespace-nowrap px-4 py-3 font-bold ${overTime(task) ? "text-[#b86a45] dark:text-[#ffb48a]" : ""}`}>
+                    {minutesSpent(task)?.label ?? "—"}
+                    {overTime(task) ? " (over)" : ""}
+                  </td>
                   <td className="px-4 py-3">
                     <span className="flex gap-2">
                       <Link href={editHref(task.id)} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
