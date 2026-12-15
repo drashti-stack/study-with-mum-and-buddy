@@ -52,11 +52,21 @@ export const reviewSchema = z.object({
   note: z.string().trim().max(300, "Keep the note short").optional().default(""),
 });
 
-export const rewardSchema = z.object({
-  title: z.string().trim().min(1, "Name the treat").max(80, "That name is too long"),
-  kind: z.enum(["STARS", "STREAK"]),
-  target: z.number().int().min(1, "Choose a number").max(1000, "That number is too big"),
-});
+export const rewardSchema = z.discriminatedUnion("kind", [
+  z.object({
+    title: z.string().trim().min(1, "Name the treat").max(80, "That name is too long"),
+    kind: z.enum(["STARS", "STREAK"]),
+    target: z.number().int().min(1, "Choose a number").max(1000, "That number is too big"),
+  }),
+  z
+    .object({
+      title: z.string().trim().min(1, "Name the treat").max(80, "That name is too long"),
+      kind: z.literal("WEEK"),
+      startDate: isoDate,
+      endDate: isoDate,
+    })
+    .refine((value) => value.startDate <= value.endDate, { message: "The last day must be on or after the first day", path: ["endDate"] }),
+]);
 
 export const templateSchema = z.object({
   name: z.string().trim().min(1, "Name the template").max(60, "That name is too long"),
