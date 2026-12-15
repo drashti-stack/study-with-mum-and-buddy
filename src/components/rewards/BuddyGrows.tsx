@@ -25,35 +25,27 @@ export function BuddyGrows({ earned, name }: { earned: number; name: string }) {
   }, [earned]);
 
   return (
-    <section className="flex items-center gap-4 rounded-[2rem] bg-[#ece4ff] p-4 text-[#3c4454] shadow-sm dark:bg-[#352c52] dark:text-[#f4efe6]">
-      <Buddy stars={earned} className="h-28 w-24 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-sm font-extrabold uppercase tracking-wide text-[#5b3f9a] dark:text-[#c7b8f5]">Buddy grows with your stars</p>
-        <div className="flex flex-wrap gap-1.5">
-          {BUDDY_LOOKS.map((look) => {
-            const got = earned >= look.stars;
-            return (
-              <span
-                key={look.key}
-                title={got ? `Buddy has ${look.name}` : `${look.stars} stars`}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-extrabold ${
-                  got ? "bg-white dark:bg-[#4a3d70]" : "bg-white/50 text-[#7b8494] dark:bg-[#2c3850] dark:text-[#9aa6b8]"
-                }`}
-              >
-                {got ? look.emoji : "🔒"} {look.stars}
-              </span>
-            );
-          })}
+    <section className="flex items-center gap-3 rounded-3xl bg-[#ece4ff] px-3 py-2 text-[#3c4454] shadow-sm dark:bg-[#352c52] dark:text-[#f4efe6]">
+      <Buddy stars={earned} className="h-12 w-10 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1 text-base leading-none" aria-label={`Buddy has ${unlocked.length} of ${BUDDY_LOOKS.length} things`}>
+          {BUDDY_LOOKS.map((look) => (
+            <span key={look.key} title={`${look.stars} stars: ${look.name}`} className={earned >= look.stars ? "" : "opacity-30 grayscale"}>
+              {look.emoji}
+            </span>
+          ))}
         </div>
         {next ? (
           <>
-            <ProgressBar percent={((earned - from) / (next.stars - from)) * 100} tone="bg-[#8b5cf6]" />
-            <p className="font-bold">
-              {next.stars - earned} more {next.stars - earned === 1 ? "star" : "stars"} and Buddy gets {next.name} {next.emoji}
+            <p className="mt-1 truncate text-sm font-bold">
+              {next.stars - earned} more ⭐ for {next.name} {next.emoji}
             </p>
+            <div className="mt-1">
+              <ProgressBar percent={((earned - from) / (next.stars - from)) * 100} tone="bg-[#8b5cf6]" />
+            </div>
           </>
         ) : (
-          <p className="font-bold">Buddy has everything! You&apos;re a superstar, {name}!</p>
+          <p className="mt-1 text-sm font-bold">Buddy has everything, {name}! 🌟</p>
         )}
       </div>
     </section>
