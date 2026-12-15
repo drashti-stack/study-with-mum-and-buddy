@@ -617,20 +617,39 @@ export async function childRewards(childId: string): Promise<Rewards> {
 }
 
 export async function rewardGoals(rewards?: Rewards): Promise<RewardGoal[]> {
-  const current = rewards ?? (await childRewards(await getChildId()));
+  const childId = await getChildId();
+  const current = rewards ?? (await childRewards(childId));
+  const today = todayISO();
   const items = await prisma.reward.findMany({ orderBy: [{ givenAt: { sort: "desc", nulls: "first" } }, { target: "asc" }] });
-  return items.map((item) => {
-    const have = item.kind === "STARS" ? current.stars : current.streak;
-    return {
-      id: item.id,
-      title: item.title,
-      kind: item.kind,
-      target: item.target,
-      givenAt: item.givenAt?.toISOString() ?? null,
-      unlocked: !item.givenAt && have >= item.target,
-      remaining: item.givenAt ? 0 : Math.max(0, item.target - have),
-    };
-  });
+  return Promise.all(
+    items.map(async (item) => {
+      const startDate = item.startDate ? formatDateOnly(item.startDate) : null;
+      const endDate = item.endDate ? formatDateOnly(item.endDate) : null;
+      const base = { id: item.id, title: item.title, kind: item.kind, givenAt: item.givenAt?.toISOString() ?? null, startDate, endDate };
+      if (item.kind === "WEEK" && item.startDate && item.endDate) {
+        // Every task from the first to the last day has to be done, and the treat
+        // is only ready once the last day (e.g. Sunday) has come.
+        const tasks = await prisma.task.findMany({
+          where: { assignedDate: { gte: item.startDate, lte: item.endDate } },
+          select: { completions: { where: { childId }, select: { isCompleted: true } } },
+        });
+        const left = tasks.filter((task) => !task.completions.some((entry) => entry.isCompleted)).length;
+        return {
+          ...base,
+          target: tasks.length,
+          unlocked: !item.givenAt && left === 0 && today >= endDate!,
+          remaining: item.givenAt ? 0 : left,
+        };
+      }
+      const have = item.kind === "STARS" ? current.stars : current.streak;
+      return {
+        ...base,
+        target: item.target,
+        unlocked: !item.givenAt && have >= item.target,
+        remaining: item.givenAt ? 0 : Math.max(0, item.target - have),
+      };
+    }),
+  );
 }
 
 export async function mumMessage(): Promise<MumMessage> {

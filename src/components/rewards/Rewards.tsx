@@ -1,7 +1,7 @@
 "use client";
 
 import { Flame, Gift, Star } from "lucide-react";
-import { todayISO } from "@/lib/dates";
+import { formatLongDate, todayISO } from "@/lib/dates";
 import type { RewardDay, RewardGoal, Rewards } from "@/lib/types";
 
 /** Two big tiles: total stars and the streak of fully finished days. */
@@ -92,11 +92,16 @@ export function GoalsCard({ goals, forMum = false }: { goals: RewardGoal[]; forM
           <p className="font-extrabold">
             Next: {next.title}{" "}
             <span className="text-[#5c6574] dark:text-[#b7c0ce]">
-              · {next.remaining} more {next.kind === "STARS" ? "⭐" : next.remaining === 1 ? "day in a row" : "days in a row"}
+              ·{" "}
+              {next.kind === "WEEK"
+                ? next.remaining > 0
+                  ? `finish every task until ${formatLongDate(next.endDate!)} (${next.remaining} left)`
+                  : `all done so far, keep going until ${formatLongDate(next.endDate!)}`
+                : `${next.remaining} more ${next.kind === "STARS" ? "⭐" : next.remaining === 1 ? "day in a row" : "days in a row"}`}
             </span>
           </p>
           <div className="mt-2 h-4 overflow-hidden rounded-full bg-[#f3efe8] dark:bg-[#3a465c]">
-            <div className="h-full rounded-full bg-[#f6c94a]" style={{ width: `${Math.round(((next.target - next.remaining) / next.target) * 100)}%` }} />
+            <div className="h-full rounded-full bg-[#f6c94a]" style={{ width: `${next.target ? Math.round(((next.target - next.remaining) / next.target) * 100) : 0}%` }} />
           </div>
         </div>
       ) : null}

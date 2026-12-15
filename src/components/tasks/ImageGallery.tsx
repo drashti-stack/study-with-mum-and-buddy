@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import type { Attachment } from "@/lib/types";
 
 async function downloadAttachment(file: Attachment) {
@@ -259,5 +259,117 @@ export function PdfList({ files }: { files: Attachment[] }) {
         <PdfCard key={file.id} file={file} />
       ))}
     </div>
+  );
+}
+
+/**
+ * Small previews of a task's pictures and PDFs, for lists. Tapping one opens it
+ * full screen, with arrows to step through every file of the task.
+ */
+export function AttachmentStrip({ files, size = "md" }: { files: Attachment[]; size?: "sm" | "md" }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const { scroller, zoom, setZoom, onDoubleClick } = useFingerZoom(open !== null);
+  const count = files.length;
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(null);
+      if (event.key === "ArrowRight") step(1);
+      if (event.key === "ArrowLeft") step(-1);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, count]);
+
+  function step(by: number) {
+    setZoom(1);
+    setOpen((index) => (index === null ? index : (index + by + count) % count));
+  }
+
+  if (count === 0) return null;
+  const current = open === null ? null : files[open];
+  const box = size === "sm" ? "h-12 w-12" : "h-16 w-16";
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {files.map((file, index) => (
+          <button
+            key={file.id}
+            type="button"
+            onClick={() => {
+              setZoom(1);
+              setOpen(index);
+            }}
+            aria-label={`View ${file.fileName}`}
+            title={file.fileName}
+            className={`${box} shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 hover:ring-2 hover:ring-[#2f6fa8] dark:border-[#3a465c] dark:bg-[#1e2940]`}
+          >
+            {file.kind === "IMAGE" ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={file.url} alt={file.fileName} loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 px-1 text-[#9a3458] dark:text-[#ffb3c6]">
+                <FileText className={size === "sm" ? "h-5 w-5" : "h-6 w-6"} />
+                <span className="w-full truncate text-[10px] font-extrabold leading-tight">{size === "sm" ? "PDF" : file.fileName}</span>
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      {current ? (
+        <div className="fixed inset-0 z-50 flex flex-col bg-slate-950/95 p-4 text-white" role="dialog" aria-modal="true" aria-label={current.fileName}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 flex-1 truncate font-bold">
+              {current.fileName}
+              {count > 1 ? <span className="ml-2 font-normal text-white/70">{`${(open ?? 0) + 1} of ${count}`}</span> : null}
+            </p>
+            <button type="button" className="rounded-full bg-white/15 p-2" onClick={() => void downloadAttachment(current)} aria-label="Download">
+              <Download className="h-5 w-5" />
+            </button>
+            <button type="button" className="rounded-full bg-white/15 p-2" onClick={() => setOpen(null)} aria-label="Close">
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          {current.kind === "IMAGE" ? (
+            <div
+              ref={scroller}
+              onDoubleClick={onDoubleClick}
+              style={{ touchAction: "pan-x pan-y" }}
+              className={`min-h-0 flex-1 overflow-auto py-4 ${zoom > 1 ? "cursor-grab" : "cursor-zoom-in"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={current.url}
+                alt={current.fileName}
+                draggable={false}
+                style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? "100%" : "none" }}
+                className="mx-auto h-auto select-none object-contain"
+              />
+            </div>
+          ) : (
+            <div className="min-h-0 flex-1 py-4">
+              <iframe key={current.id} title={current.fileName} src={current.url} className="h-full w-full rounded-xl border-0 bg-white" />
+            </div>
+          )}
+          {count > 1 ? (
+            <div className="flex justify-center gap-3">
+              <button type="button" className="rounded-full bg-white/15 p-3" aria-label="Previous file" onClick={() => step(-1)}>
+                <ChevronLeft />
+              </button>
+              <button type="button" className="rounded-full bg-white/15 p-3" aria-label="Next file" onClick={() => step(1)}>
+                <ChevronRight />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }

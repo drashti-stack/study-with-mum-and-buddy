@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flame, Gift, RotateCcw, Star, Trash2 } from "lucide-react";
+import { CalendarCheck, Flame, Gift, RotateCcw, Star, Trash2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, formatLongDate, todayISO, weekRange } from "@/lib/dates";
+import { DateField } from "@/components/ui/DateField";
 import type { RewardGoal, RewardKind, Rewards } from "@/lib/types";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { buttonClass, ErrorBanner, Field, iconButtonClass, inputClass, PageBanner, Spinner } from "@/components/ui";
@@ -13,6 +14,13 @@ import { RewardTiles } from "./Rewards";
 
 type Data = { rewards: Rewards; goals: RewardGoal[] };
 
+/** How a "every task until Sunday" treat is going, for Mum. Null for other treats. */
+export function weekStatus(goal: RewardGoal, who = "Kiddo") {
+  if (goal.kind !== "WEEK" || !goal.endDate) return null;
+  if (goal.remaining > 0) return `${goal.remaining} of ${goal.target} ${goal.target === 1 ? "task" : "tasks"} left`;
+  return `All done so far · ${who} must keep going until ${formatLongDate(goal.endDate)}`;
+}
+
 /** Mum's treats: "30 stars = ice cream" (spends the stars) or "7-day streak = park trip". */
 export function RewardsManager() {
   const [data, setData] = useState<Data | null>(null);
@@ -20,6 +28,8 @@ export function RewardsManager() {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<RewardKind>("STARS");
   const [target, setTarget] = useState("20");
+  const [startDate, setStartDate] = useState(() => weekRange(todayISO()).start);
+  const [endDate, setEndDate] = useState(() => weekRange(todayISO()).end);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<RewardGoal | null>(null);
 
@@ -63,7 +73,7 @@ export function RewardsManager() {
         onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            const next = await api<Data>("/api/rewards/goals", { method: "POST", body: JSON.stringify({ title, kind, target: Number(target) }) });
+            const next = await api<Data>("/api/rewards/goals", { method: "POST", body: JSON.stringify(kind === "WEEK" ? { title, kind, startDate, endDate } : { title, kind, target: Number(target) }) });
             setTitle("");
             return next;
           }, "Treat added");
@@ -82,14 +92,32 @@ export function RewardsManager() {
               options={[
                 { value: "STARS", label: "Stars (spent when given)" },
                 { value: "STREAK", label: "Days in a row" },
+                { value: "WEEK", label: "Every task done, from one day to another" },
               ]}
             />
           </Field>
-          <Field label={kind === "STARS" ? "Stars needed" : "Days in a row needed"}>
-            <input className={inputClass} type="number" min={1} max={1000} required value={target} onChange={(event) => setTarget(event.target.value)} />
-          </Field>
+          {kind === "WEEK" ? null : (
+            <Field label={kind === "STARS" ? "Stars needed" : "Days in a row needed"}>
+              <input className={inputClass} type="number" min={1} max={1000} required value={target} onChange={(event) => setTarget(event.target.value)} />
+            </Field>
+          )}
         </div>
-        <button type="submit" disabled={busy || !title.trim()} className={buttonClass}>
+        {kind === "WEEK" ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="From">
+                <DateField value={startDate} onChange={(value) => setStartDate(value || weekRange(todayISO()).start)} />
+              </Field>
+              <Field label="Until (e.g. Sunday)">
+                <DateField value={endDate} onChange={(value) => setEndDate(value || weekRange(todayISO()).end)} />
+              </Field>
+            </div>
+            <p className="text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
+              Ready to give only when every task from {formatLongDate(startDate)} to {formatLongDate(endDate)} is done, on or after {formatLongDate(endDate)}.
+            </p>
+          </>
+        ) : null}
+        <button type="submit" disabled={busy || !title.trim() || (kind === "WEEK" && startDate > endDate)} className={buttonClass}>
           <Gift className="h-5 w-5" /> Add treat
         </button>
       </form>
@@ -103,9 +131,15 @@ export function RewardsManager() {
               <div className="min-w-0">
                 <p className="text-lg font-extrabold text-[#243044] dark:text-[#f4efe6]">{goal.title}</p>
                 <p className="flex items-center gap-1 text-sm font-bold text-[#5c6574] dark:text-[#b7c0ce]">
-                  {goal.kind === "STARS" ? <Star className="h-4 w-4 fill-[#f6c94a] text-[#f6c94a]" /> : <Flame className="h-4 w-4 text-[#e08a5c]" />}
-                  {goal.target} {goal.kind === "STARS" ? "stars" : "days in a row"} ·{" "}
-                  {goal.unlocked ? "Ready to give! 🎉" : `${goal.remaining} more to go`}
+                  {goal.kind === "STARS" ? (
+                    <Star className="h-4 w-4 fill-[#f6c94a] text-[#f6c94a]" />
+                  ) : goal.kind === "STREAK" ? (
+                    <Flame className="h-4 w-4 text-[#e08a5c]" />
+                  ) : (
+                    <CalendarCheck className="h-4 w-4 text-[#2f6fa8]" />
+                  )}
+                  {goal.kind === "WEEK" ? `Every task ${formatLongDate(goal.startDate!)} to ${formatLongDate(goal.endDate!)}` : `${goal.target} ${goal.kind === "STARS" ? "stars" : "days in a row"}`} ·{" "}
+                  {goal.unlocked ? "Ready to give! 🎉" : weekStatus(goal) ?? `${goal.remaining} more to go`}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -124,7 +158,7 @@ export function RewardsManager() {
             </div>
             {!goal.unlocked ? (
               <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-[#3a465c]">
-                <div className="h-full rounded-full bg-[#f6c94a]" style={{ width: `${Math.round(((goal.target - goal.remaining) / goal.target) * 100)}%` }} />
+                <div className="h-full rounded-full bg-[#f6c94a]" style={{ width: `${goal.target ? Math.round(((goal.target - goal.remaining) / goal.target) * 100) : 0}%` }} />
               </div>
             ) : null}
           </article>

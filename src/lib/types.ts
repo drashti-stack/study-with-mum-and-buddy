@@ -71,7 +71,8 @@ export type Rewards = {
 
 export type MumMessage = { message: string; at: string | null };
 
-export type RewardKind = "STARS" | "STREAK";
+/** STARS: spend stars. STREAK: days in a row. WEEK: every task from startDate to endDate done. */
+export type RewardKind = "STARS" | "STREAK" | "WEEK";
 
 export type RewardGoal = {
   id: string;
@@ -81,8 +82,11 @@ export type RewardGoal = {
   givenAt: string | null;
   /** Ready to be given: enough stars to spend, or a long enough streak. */
   unlocked: boolean;
-  /** Stars or days still needed (0 when unlocked). */
+  /** Stars, days or (WEEK) tasks still needed (0 when unlocked). For WEEK, target is the number of tasks in the dates. */
   remaining: number;
+  /** WEEK treats only: the first and last day whose tasks all have to be done. */
+  startDate: string | null;
+  endDate: string | null;
 };
 
 export type TaskTemplate = {

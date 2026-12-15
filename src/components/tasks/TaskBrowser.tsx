@@ -9,6 +9,7 @@ import { addDays, formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
+import { AttachmentStrip } from "./ImageGallery";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
@@ -373,6 +374,11 @@ export function TaskBrowser({
               <div className="mt-3">
                 <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
               </div>
+              {task.attachments.length > 0 ? (
+                <div className="mt-3">
+                  <AttachmentStrip files={task.attachments} />
+                </div>
+              ) : null}
               <div className="mt-3 flex gap-2">
                 <Link href={`/mother/tasks/${task.id}/edit`} className={iconButtonClass} aria-label={`Edit ${task.title}`} title="Edit">
                   <Pencil className="h-5 w-5" />
@@ -411,6 +417,11 @@ export function TaskBrowser({
                       {task.title}
                     </Link>
                     {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
+                    {task.attachments.length > 0 ? (
+                      <div className="mt-2">
+                        <AttachmentStrip files={task.attachments} size="sm" />
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">{task.type === "HOMEWORK" ? "Homework" : "Classwork"}</td>
                   <td className="px-4 py-3">

@@ -171,6 +171,8 @@ model PushSubscription {
 enum RewardKind {
   STARS
   STREAK
+  /// Every task from startDate to endDate (e.g. Monday to Sunday) is finished.
+  WEEK
 }
 
 // A treat Mum sets: "30 stars = ice cream" (stars are spent when given) or "7-day streak = park trip".
@@ -179,6 +181,9 @@ model Reward {
   title     String
   kind      RewardKind
   target    Int
+  /// Only for WEEK treats: the first and last day whose tasks all have to be done.
+  startDate DateTime?  @map("start_date") @db.Date
+  endDate   DateTime?  @map("end_date") @db.Date
   givenAt   DateTime?  @map("given_at")
   createdAt DateTime   @default(now()) @map("created_at")
 
