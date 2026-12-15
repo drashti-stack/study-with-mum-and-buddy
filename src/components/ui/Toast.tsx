@@ -41,7 +41,7 @@ export function Toaster() {
           <p
             key={toast.id}
             role="status"
-            className="flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 text-center text-sm font-extrabold text-white shadow-[0_16px_40px_rgba(36,48,68,0.28)]"
+            className="flex items-center justify-center gap-2 rounded-full bg-[#243044] px-5 py-3 text-center text-sm font-extrabold text-white shadow-[0_16px_40px_rgba(36,48,68,0.28)] dark:bg-[#2f6fa8]"
           >
             <Check className="h-4 w-4 shrink-0 text-[#ffe9a0]" />
             {toast.message}

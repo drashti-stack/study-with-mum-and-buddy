@@ -76,24 +76,24 @@ export function DateField({
         }}
         className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-left text-base font-extrabold text-[#243044] shadow-sm outline-none ring-[#d7ebff] transition hover:border-[#c9bba6] focus:border-[#8ebff0] focus:ring-4 dark:border-[#3a465c] dark:bg-[#1e2940] dark:text-[#f4efe6]"
       >
-        <span className={value ? "" : "font-semibold text-[#8b93a1]"}>{value ? formatLongDate(value) : "DD-MM-YYYY"}</span>
-        <CalendarDays className="h-5 w-5 shrink-0 text-[#2f6fa8]" />
+        <span className={value ? "" : "font-semibold text-[#8b93a1] dark:text-[#9aa6b8]"}>{value ? formatLongDate(value) : "DD-MM-YYYY"}</span>
+        <CalendarDays className="h-5 w-5 shrink-0 text-[#2f6fa8] dark:text-[#9ec9f5]" />
       </button>
       <input className="sr-only" tabIndex={-1} aria-hidden value={value} required={required} onChange={() => undefined} />
       {open ? (
         <div className="absolute left-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-[1.5rem] border border-[#eadfce] bg-white shadow-[0_18px_40px_rgba(36,48,68,0.16)] dark:border-[#3a465c] dark:bg-[#243044] dark:text-[#f4efe6]">
-          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-3 py-3">
-            <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8]" onClick={() => setMonth((current) => shift(current, -1))} aria-label="Previous month">
+          <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#d7ebff] via-[#fff8ee] to-[#ffe9a0] px-3 py-3 dark:from-[#243044] dark:via-[#2c3850] dark:to-[#33405a]">
+            <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8] dark:bg-[#243044]/90 dark:text-[#9ec9f5]" onClick={() => setMonth((current) => shift(current, -1))} aria-label="Previous month">
               <ChevronLeft className="h-5 w-5" />
             </button>
             <p className="text-base font-extrabold text-[#243044] dark:text-[#f4efe6]">{monthTitle(month)}</p>
-            <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8]" onClick={() => setMonth((current) => shift(current, 1))} aria-label="Next month">
+            <button type="button" className="rounded-full bg-white/90 p-1.5 text-[#2f6fa8] dark:bg-[#243044]/90 dark:text-[#9ec9f5]" onClick={() => setMonth((current) => shift(current, 1))} aria-label="Next month">
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 px-3 pb-3 pt-3">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, index) => (
-              <p key={label} className={`rounded-full py-1 text-center text-[10px] font-extrabold ${index >= 5 ? "bg-[#ffe4d4] text-[#b86a45]" : "bg-[#e7f3ff] text-[#2f6fa8]"}`}>
+              <p key={label} className={`rounded-full py-1 text-center text-[10px] font-extrabold ${index >= 5 ? "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24]" : "bg-[#e7f3ff] text-[#2f6fa8] dark:bg-[#1f3a5c]"}`}>
                 {label.slice(0, 1)}
               </p>
             ))}
@@ -113,9 +113,9 @@ export function DateField({
                       : selected
                         ? "bg-[#2f6fa8] text-white shadow-sm"
                         : isToday
-                          ? "bg-[#243044] text-white"
+                          ? "bg-[#243044] text-white dark:bg-[#2f6fa8]"
                           : weekend
-                            ? "bg-[#fff8ee] text-[#b86a45] hover:bg-[#ffe4d4]"
+                            ? "bg-[#fff8ee] text-[#b86a45] hover:bg-[#ffe4d4] dark:bg-[#1e2940]"
                             : "text-[#3c4454] hover:bg-[#e7f3ff] dark:text-[#f4efe6] dark:hover:bg-[#1e2940]"
                   }`}
                 >
@@ -124,14 +124,14 @@ export function DateField({
               );
             })}
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-[#f3efe8] px-3 py-2.5">
-            <button type="button" className="rounded-full bg-[#fff1c2] px-3 py-1.5 text-sm font-extrabold text-[#8a6a12]" onClick={() => choose(today)}>
+          <div className="flex items-center justify-between gap-2 border-t border-[#f3efe8] px-3 py-2.5 dark:border-[#3a465c]">
+            <button type="button" className="rounded-full bg-[#fff1c2] px-3 py-1.5 text-sm font-extrabold text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]" onClick={() => choose(today)}>
               Today
             </button>
             {allowClear ? (
               <button
                 type="button"
-                className="rounded-full px-3 py-1.5 text-sm font-extrabold text-[#8b93a1]"
+                className="rounded-full px-3 py-1.5 text-sm font-extrabold text-[#8b93a1] dark:text-[#9aa6b8]"
                 onClick={() => {
                   onChange("");
                   setOpen(false);

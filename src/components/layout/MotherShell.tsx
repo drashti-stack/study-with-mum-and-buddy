@@ -29,17 +29,17 @@ import { Toaster } from "@/components/ui/Toast";
 import { Buddy } from "@/components/ui/Characters";
 
 const links = [
-  { href: "/mother", label: "Dashboard", icon: LayoutDashboard, tint: "bg-[#d7ebff] text-[#2f6fa8]" },
-  { href: "/mother/tasks", label: "Tasks", icon: ClipboardList, tint: "bg-[#fff1c2] text-[#8a6a12]" },
-  { href: "/mother/search", label: "Search", icon: Search, tint: "bg-[#e7f3ff] text-[#2f6fa8]" },
-  { href: "/mother/overdue", label: "Overdue", icon: AlarmClock, tint: "bg-[#ffd6e0] text-[#9a3458]" },
-  { href: "/mother/exams", label: "Exam preparation", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45]" },
-  { href: "/mother/calendar", label: "Calendar", icon: CalendarDays, tint: "bg-[#d5f5ea] text-[#1f7a68]" },
-  { href: "/mother/progress", label: "Progress", icon: ChartColumn, tint: "bg-[#ece4ff] text-[#6d56b0]" },
-  { href: "/mother/report", label: "Weekly report", icon: FileText, tint: "bg-[#d7ebff] text-[#1d4f86]" },
-  { href: "/mother/rewards", label: "Rewards", icon: Gift, tint: "bg-[#fff1c2] text-[#8a6a12]" },
-  { href: "/mother/notifications", label: "Notifications", icon: Bell, tint: "bg-[#ffd6e0] text-[#9a3458]" },
-  { href: "/mother/settings", label: "Settings", icon: Settings, tint: "bg-[#e7f3ff] text-[#2f6fa8]" },
+  { href: "/mother", label: "Dashboard", icon: LayoutDashboard, tint: "bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" },
+  { href: "/mother/tasks", label: "Tasks", icon: ClipboardList, tint: "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]" },
+  { href: "/mother/search", label: "Search", icon: Search, tint: "bg-[#e7f3ff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" },
+  { href: "/mother/overdue", label: "Overdue", icon: AlarmClock, tint: "bg-[#ffd6e0] text-[#9a3458] dark:bg-[#4a2433] dark:text-[#f3a0b8]" },
+  { href: "/mother/exams", label: "Exam preparation", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]" },
+  { href: "/mother/calendar", label: "Calendar", icon: CalendarDays, tint: "bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]" },
+  { href: "/mother/progress", label: "Progress", icon: ChartColumn, tint: "bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]" },
+  { href: "/mother/report", label: "Weekly report", icon: FileText, tint: "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" },
+  { href: "/mother/rewards", label: "Rewards", icon: Gift, tint: "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]" },
+  { href: "/mother/notifications", label: "Notifications", icon: Bell, tint: "bg-[#ffd6e0] text-[#9a3458] dark:bg-[#4a2433] dark:text-[#f3a0b8]" },
+  { href: "/mother/settings", label: "Settings", icon: Settings, tint: "bg-[#e7f3ff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" },
 ];
 
 // Mum's light/dark choice, remembered on this device.
@@ -148,10 +148,10 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
     <div className={`relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454] dark:bg-[#172033] dark:text-[#f4efe6] ${theme === "dark" ? "dark" : ""}`}>
       <NavigationLoader active={moving} />
       <Toaster />
-      <div className="pointer-events-none absolute -left-16 top-16 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
-      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
-      <div className="pointer-events-none absolute bottom-8 right-10 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />
-      <div className="pointer-events-none absolute bottom-24 left-80 h-28 w-28 rounded-full bg-[#c8f6e4]/80" />
+      <div className="pointer-events-none absolute -left-16 top-16 h-48 w-48 rounded-full bg-[#ffe08a]/70 dark:opacity-20" />
+      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80 dark:opacity-20" />
+      <div className="pointer-events-none absolute bottom-8 right-10 h-40 w-40 rounded-full bg-[#ffd0e4]/70 dark:opacity-20" />
+      <div className="pointer-events-none absolute bottom-24 left-80 h-28 w-28 rounded-full bg-[#c8f6e4]/80 dark:opacity-20" />
       <aside className={`fixed inset-y-3 left-3 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto rounded-[2rem] bg-white/95 p-4 text-[#3c4454] shadow-[0_16px_40px_rgba(120,100,70,0.12)] transition-transform lg:translate-x-0 dark:bg-[#243044]/95 dark:text-[#f4efe6] ${open ? "translate-x-0" : "-translate-x-[110%]"}`}>
         <div className="flex items-center gap-3 px-2 py-3">
           <Buddy className="h-16 w-14 shrink-0" />
@@ -177,7 +177,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <button type="button" onClick={logout} className="mt-3 flex items-center gap-3 rounded-2xl px-3 py-3 font-extrabold text-[#8b93a1] hover:bg-[#fff8ee] dark:hover:bg-[#2c3850]" aria-label="Log out">
+        <button type="button" onClick={logout} className="mt-3 flex items-center gap-3 rounded-2xl px-3 py-3 font-extrabold text-[#8b93a1] hover:bg-[#fff8ee] dark:hover:bg-[#2c3850] dark:text-[#9aa6b8]" aria-label="Log out">
           <LogOut className="h-5 w-5" />
           Log out
         </button>
@@ -210,7 +210,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
             </button>
             {showNotes ? (
               <div className="fixed inset-x-4 top-20 z-30 max-h-[70vh] overflow-y-auto rounded-[1.5rem] bg-white p-3 shadow-[0_18px_40px_rgba(36,48,68,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:w-80 dark:bg-[#243044]">
-                {notes.length === 0 ? <p className="px-2 py-4 text-sm font-bold text-[#8b93a1]">No notifications yet.</p> : null}
+                {notes.length === 0 ? <p className="px-2 py-4 text-sm font-bold text-[#8b93a1] dark:text-[#9aa6b8]">No notifications yet.</p> : null}
                 {notes.slice(0, 6).map((note) => (
                   <button key={note.id} type="button" onClick={() => openNote(note)} className={`block w-full rounded-2xl px-3 py-2 text-left hover:bg-[#fff8ee] dark:hover:bg-[#2c3850] ${note.readAt ? "" : "bg-amber-50 dark:bg-[#3a3424]"}`}>
                     <p className="font-extrabold">{note.title}</p>
@@ -226,7 +226,7 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="px-4 pb-4 lg:pb-16">{children}</main>
         <footer className="px-4 pb-8 pt-8 text-center lg:fixed lg:bottom-3 lg:left-[19.5rem] lg:right-0 lg:z-10 lg:pb-0 lg:pt-0">
-          <p className="text-[11px] font-bold leading-5 text-[#8b93a1]">Copyright © 2026 Drashti Mandaviya - All rights reserved</p>
+          <p className="text-[11px] font-bold leading-5 text-[#8b93a1] dark:text-[#9aa6b8]">Copyright © 2026 Drashti Mandaviya - All rights reserved</p>
         </footer>
       </div>
     </div>

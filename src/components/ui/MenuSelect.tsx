@@ -72,7 +72,7 @@ export function MenuSelect({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${active ? "bg-[#d7ebff] text-[#1d4f86]" : "text-[#3c4454] hover:bg-[#fff6ea] dark:text-[#f4efe6] dark:hover:bg-[#1e2940]"}`}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold transition ${active ? "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c]" : "text-[#3c4454] hover:bg-[#fff6ea] dark:text-[#f4efe6] dark:hover:bg-[#1e2940]"}`}
                 >
                   <span className="min-w-0 truncate">{option.label}</span>
                   {active ? <Check className="h-4 w-4 shrink-0" /> : <span className="h-4 w-4 shrink-0" />}

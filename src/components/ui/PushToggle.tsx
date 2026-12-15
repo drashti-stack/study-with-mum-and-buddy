@@ -112,7 +112,7 @@ export function PushToggle({ onLabel, offLabel, hint }: { onLabel: string; offLa
           </button>
         </div>
       )}
-      {error ? <p className="mt-2 text-sm font-bold text-rose-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm font-bold text-rose-600 dark:text-[#ff9fb5]">{error}</p> : null}
     </div>
   );
 }

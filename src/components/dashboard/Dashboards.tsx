@@ -160,33 +160,33 @@ export function MotherDashboard() {
   if (!data) return <Spinner label="Loading dashboard" />;
 
   const cards = [
-    ["All tasks", data.stats.total, "/mother/tasks", "bg-[#d7ebff] text-[#1d4f86]"],
-    ["Today's homework", data.stats.todayHomework, "/mother/tasks", "bg-[#ffe4d4] text-[#9a4e2d]"],
-    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks", "bg-[#d5f5ea] text-[#1a6b58]"],
-    ["Completed", data.stats.completed, "/mother/tasks", "bg-[#d8f3c8] text-[#3d6b24]"],
-    ["Pending", data.stats.pending, "/mother/tasks", "bg-[#ffd6e0] text-[#9a3458]"],
-    ["Exam tasks", data.stats.important, "/mother/exams", "bg-[#fff1c2] text-[#8a6a12]"],
+    ["All tasks", data.stats.total, "/mother/tasks", "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]"],
+    ["Today's homework", data.stats.todayHomework, "/mother/tasks", "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]"],
+    ["Today's classwork", data.stats.todayClasswork, "/mother/tasks", "bg-[#d5f5ea] text-[#1a6b58] dark:bg-[#1f4038]"],
+    ["Completed", data.stats.completed, "/mother/tasks", "bg-[#d8f3c8] text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]"],
+    ["Pending", data.stats.pending, "/mother/tasks", "bg-[#ffd6e0] text-[#9a3458] dark:bg-[#4a2433] dark:text-[#f3a0b8]"],
+    ["Exam tasks", data.stats.important, "/mother/exams", "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]"],
   ] as const;
 
   const statusGroups = [
     {
       key: "pending",
       label: "To do",
-      tone: "bg-[#ffe4d4] text-[#9a4e2d]",
+      tone: "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]",
       dot: "bg-[#e08a5c]",
       tasks: byNewest(data.todayTasks.filter((task) => !task.completion.isCompleted && !task.completion.startedAt)),
     },
     {
       key: "in-progress",
       label: "In progress",
-      tone: "bg-[#d7ebff] text-[#1d4f86]",
+      tone: "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]",
       dot: "bg-[#2f6fa8]",
       tasks: byNewest(data.todayTasks.filter((task) => !task.completion.isCompleted && task.completion.startedAt)),
     },
     {
       key: "completed",
       label: "Completed",
-      tone: "bg-[#d8f3c8] text-[#3d6b24]",
+      tone: "bg-[#d8f3c8] text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]",
       dot: "bg-[#5a9a3a]",
       tasks: byNewest(data.todayTasks.filter((task) => task.completion.isCompleted)),
     },
@@ -208,11 +208,11 @@ export function MotherDashboard() {
         ))}
       </div>
       {data.overdueCount > 0 ? (
-        <Link href="/mother/overdue" className="flex items-center justify-between gap-3 rounded-3xl bg-[#ffd6e0] p-5 font-extrabold text-[#9a3458] shadow-sm">
+        <Link href="/mother/overdue" className="flex items-center justify-between gap-3 rounded-3xl bg-[#ffd6e0] p-5 font-extrabold text-[#9a3458] shadow-sm dark:bg-[#4a2433] dark:text-[#f3a0b8]">
           <span>
             ⏰ {data.overdueCount} unfinished {data.overdueCount === 1 ? "task" : "tasks"} from earlier days
           </span>
-          <span className="rounded-full bg-white/80 px-4 py-2 text-sm">Review</span>
+          <span className="rounded-full bg-white/80 px-4 py-2 text-sm dark:bg-[#243044]/80">Review</span>
         </Link>
       ) : null}
       {data.toReview.length > 0 ? (
@@ -229,7 +229,7 @@ export function MotherDashboard() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">{data.childName}&apos;s rewards</h2>
-          <Link href="/mother/rewards" className="rounded-full bg-[#fff1c2] px-4 py-2 text-sm font-extrabold text-[#8a6a12]">
+          <Link href="/mother/rewards" className="rounded-full bg-[#fff1c2] px-4 py-2 text-sm font-extrabold text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]">
             Treats
           </Link>
         </div>
@@ -332,11 +332,11 @@ export function ChildDashboard() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ffe9a0] via-[#fff8ee] to-[#c7e7ff] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.18)] sm:p-6">
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ffe9a0] via-[#fff8ee] to-[#c7e7ff] p-5 shadow-[0_16px_40px_rgba(90,140,190,0.18)] sm:p-6 dark:from-[#3d3420] dark:via-[#243044] dark:to-[#1f3a5c]">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#243044]">Hello, {data.name}!</h1>
-            <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg dark:text-[#3c4454]">{formatLongDate(data.today)}</p>
+            <h1 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#f4efe6]">Hello, {data.name}!</h1>
+            <p className="mt-2 text-base font-bold text-[#5c6574] sm:text-lg dark:text-[#d5deea]">{formatLongDate(data.today)}</p>
           </div>
           <Buddy className="h-24 w-20 shrink-0 sm:h-40 sm:w-32" />
         </div>
@@ -351,18 +351,18 @@ export function ChildDashboard() {
       <RewardTiles rewards={data.rewards} />
       <GoalsCard goals={data.goals} />
       {allDone ? (
-        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#d8f3c8] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(90,140,190,0.12)]">
+        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#d8f3c8] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(90,140,190,0.12)] dark:from-[#24402f] dark:via-[#243044] dark:to-[#3d3420]">
           <Starry className="mx-auto h-16 w-16" />
-          <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">Wow... You completed all your tasks!</h2>
-          <p className="mt-3 text-xl font-extrabold text-[#3d6b24]">It&apos;s your play time, {data.name}!</p>
+          <h2 className="mt-3 text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#f4efe6]">Wow... You completed all your tasks!</h2>
+          <p className="mt-3 text-xl font-extrabold text-[#3d6b24] dark:text-[#9be07a]">It&apos;s your play time, {data.name}!</p>
         </section>
       ) : null}
       {yesterdayWaiting ? (
-        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#ffe4d4] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(184,106,69,0.12)]">
-          <h2 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl">
+        <section className="mt-8 rounded-[2rem] bg-gradient-to-br from-[#ffe4d4] via-[#fff8ee] to-[#ffe9a0] px-6 pb-8 pt-12 text-center shadow-[0_16px_40px_rgba(184,106,69,0.12)] dark:from-[#4a2f24] dark:via-[#243044] dark:to-[#3d3420]">
+          <h2 className="text-3xl font-extrabold leading-tight text-[#3c4454] sm:text-4xl dark:text-[#f4efe6]">
             Your yesterday&apos;s {leftover.length === 1 ? "task is" : "tasks are"} incomplete.
           </h2>
-          <p className="mt-3 text-xl font-extrabold text-[#b86a45]">
+          <p className="mt-3 text-xl font-extrabold text-[#b86a45] dark:text-[#ffb48a]">
             Please finish {leftover.length === 1 ? "that" : "those"} first, {data.name}, then you can play.
           </p>
         </section>
@@ -392,7 +392,7 @@ export function ChildDashboard() {
           <h2 className="flex items-center gap-2 text-2xl font-extrabold">
             <Starry className="h-10 w-10" /> Star work
           </h2>
-          <Link href="/child/exams" className="rounded-full bg-[#fff1c2] px-4 py-2 font-extrabold text-[#8a6a12]">
+          <Link href="/child/exams" className="rounded-full bg-[#fff1c2] px-4 py-2 font-extrabold text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]">
             See all
           </Link>
         </div>

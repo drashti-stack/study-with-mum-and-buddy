@@ -364,7 +364,7 @@ export function AttachmentStrip({ files, size = "md" }: { files: Attachment[]; s
             </div>
           ) : (
             <div className="min-h-0 flex-1 py-4">
-              <iframe key={current.id} title={current.fileName} src={current.url} className="h-full w-full rounded-xl border-0 bg-white" />
+              <iframe key={current.id} title={current.fileName} src={current.url} className="h-full w-full rounded-xl border-0 bg-white dark:bg-[#243044]" />
             </div>
           )}
           {count > 1 ? (

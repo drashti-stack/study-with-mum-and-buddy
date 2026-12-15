@@ -10,6 +10,7 @@ import type { Subject, Task } from "@/lib/types";
 import { Buddy, Starry } from "@/components/ui/Characters";
 import { TaskCard } from "./TaskCard";
 import { AttachmentStrip } from "./ImageGallery";
+import { TaskDate } from "@/components/tasks/TaskDate";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MenuSelect } from "@/components/ui/MenuSelect";
 import { DateField } from "@/components/ui/DateField";
@@ -58,18 +59,18 @@ function TaskDetails({ task, times = true }: { task: Task; times?: boolean }) {
         <span className={`${chip} bg-[#f3efe8] text-[#5c6574] dark:bg-[#2c3850] dark:text-[#d5deea]`}>
           <Timer className="h-3.5 w-3.5" /> {timeGiven(task)}
         </span>
-        {task.isImportant ? <span className={`${chip} bg-[#fff1c2] text-[#8a6a12]`}>★ Important for exams</span> : null}
+        {task.isImportant ? <span className={`${chip} bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]`}>★ Important for exams</span> : null}
         {task.proofPhotos.length > 0 ? (
-          <span className={`${chip} bg-[#d7ebff] text-[#1d4f86]`}>
+          <span className={`${chip} bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]`}>
             <Camera className="h-3.5 w-3.5" /> Photo of work sent
           </span>
         ) : null}
-        {completion.reviewStatus === "APPROVED" ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ You checked it</span> : null}
-        {completion.reviewStatus === "REDO" ? <span className={`${chip} bg-[#ffe4d4] text-[#9a4e2d]`}>↺ Redo asked</span> : null}
-        {times && completion.startedAt ? <span className={`${chip} bg-[#d7ebff] text-[#2f6fa8]`}>▶ Started {when(completion.startedAt, task)}</span> : null}
-        {times && completion.completedAt ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68]`}>✓ Finished {when(completion.completedAt, task)}</span> : null}
+        {completion.reviewStatus === "APPROVED" ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]`}>✓ You checked it</span> : null}
+        {completion.reviewStatus === "REDO" ? <span className={`${chip} bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]`}>↺ Redo asked</span> : null}
+        {times && completion.startedAt ? <span className={`${chip} bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]`}>▶ Started {when(completion.startedAt, task)}</span> : null}
+        {times && completion.completedAt ? <span className={`${chip} bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]`}>✓ Finished {when(completion.completedAt, task)}</span> : null}
         {times && spent ? (
-          <span className={`${chip} ${over ? "bg-[#ffe4d4] text-[#9a4e2d]" : "bg-[#ece4ff] text-[#6d56b0]"}`} title={over ? `Over the ${task.timerMinutes} min given` : undefined}>
+          <span className={`${chip} ${over ? "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]" : "bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]"}`} title={over ? `Over the ${task.timerMinutes} min given` : undefined}>
             ⌛ Spent {spent.label}
             {over ? " (over time)" : ""}
           </span>
@@ -265,7 +266,7 @@ export function TaskBrowser({
             <ChevronRight className="h-5 w-5" />
           </button>
           {date !== todayISO() ? (
-            <button type="button" onClick={() => setDate(todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86]">
+            <button type="button" onClick={() => setDate(todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]">
               Today
             </button>
           ) : null}
@@ -284,12 +285,12 @@ export function TaskBrowser({
                 role="tab"
                 aria-selected={view === tab}
                 onClick={() => setView(tab)}
-                className={`flex items-center justify-center gap-2 rounded-full px-4 py-3 font-extrabold ${view === tab ? "bg-[#243044] text-white dark:bg-[#2f6fa8]" : "text-[#8b93a1]"}`}
+                className={`flex items-center justify-center gap-2 rounded-full px-4 py-3 font-extrabold ${view === tab ? "bg-[#243044] text-white dark:bg-[#2f6fa8]" : "text-[#8b93a1] dark:text-[#9aa6b8]"}`}
               >
                 {tab === "list" ? <ClipboardList className="h-5 w-5" /> : <Search className="h-5 w-5" />}
                 {tab === "list" ? "Tasks" : "Search"}
                 {tab === "search" && activeFilters > 0 ? (
-                  <span className="rounded-full bg-[#ffe4d4] px-2 text-xs text-[#b86a45]">{activeFilters}</span>
+                  <span className="rounded-full bg-[#ffe4d4] px-2 text-xs text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]">{activeFilters}</span>
                 ) : null}
               </button>
             ))}
@@ -403,7 +404,7 @@ export function TaskBrowser({
           </label>
           {visibleSelected.length > 0 ? (
             <>
-              <button type="button" disabled={bulkBusy} onClick={() => void bulk("move", todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-2 font-extrabold text-[#1d4f86] disabled:opacity-60">
+              <button type="button" disabled={bulkBusy} onClick={() => void bulk("move", todayISO())} className="rounded-full bg-[#d7ebff] px-4 py-2 font-extrabold text-[#1d4f86] disabled:opacity-60 dark:bg-[#1f3a5c] dark:text-[#9ec9f5]">
                 Move to today
               </button>
               <div className="min-w-44 flex-1 sm:flex-none">
@@ -412,7 +413,7 @@ export function TaskBrowser({
               <button type="button" disabled={bulkBusy || !moveDate} onClick={() => void bulk("move", moveDate)} className="rounded-full bg-[#243044] px-4 py-2 font-extrabold text-white disabled:opacity-50 dark:bg-[#2f6fa8]">
                 Move
               </button>
-              <button type="button" disabled={bulkBusy} onClick={() => setConfirmBulkDelete(true)} className="inline-flex items-center gap-1 rounded-full bg-[#ffd6e0] px-4 py-2 font-extrabold text-[#9a3458] disabled:opacity-60">
+              <button type="button" disabled={bulkBusy} onClick={() => setConfirmBulkDelete(true)} className="inline-flex items-center gap-1 rounded-full bg-[#ffd6e0] px-4 py-2 font-extrabold text-[#9a3458] disabled:opacity-60 dark:bg-[#4a2433] dark:text-[#f3a0b8]">
                 <Trash2 className="h-4 w-4" /> Delete
               </button>
             </>
@@ -445,14 +446,14 @@ export function TaskBrowser({
                   {task.isImportant ? "★ " : ""}
                   {task.title}
                 </Link>
-                <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68]" : task.completion.startedAt ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#ffe4d4] text-[#b86a45]"}>
+                <Badge className={task.completion.isCompleted ? "bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]" : task.completion.startedAt ? "bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" : "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]"}>
                   {task.completion.isCompleted ? "Done" : task.completion.startedAt ? "Started" : "To do"}
                 </Badge>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-500 dark:text-[#b7c0ce]">
                 <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
-                <span className="whitespace-nowrap">
-                  {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · {formatLongDate(task.assignedDate)}
+                <span>
+                  {task.type === "HOMEWORK" ? "Homework" : "Classwork"} · <TaskDate task={task} />
                 </span>
               </div>
               <div className="mt-3">
@@ -495,7 +496,7 @@ export function TaskBrowser({
             </thead>
             <tbody>
               {tasks.map((task) => (
-                <tr key={task.id} className={`border-b border-slate-50 dark:border-[#2c3850] ${selected.has(task.id) ? "bg-[#e7f3ff]" : ""}`}>
+                <tr key={task.id} className={`border-b border-slate-50 dark:border-[#2c3850] ${selected.has(task.id) ? "bg-[#e7f3ff] dark:bg-[#1f3a5c]" : ""}`}>
                   <td className="px-4 py-3">
                     <input type="checkbox" className="h-5 w-5" checked={selected.has(task.id)} onChange={() => toggle(task.id)} aria-label={`Select ${task.title}`} />
                   </td>
@@ -503,7 +504,7 @@ export function TaskBrowser({
                     <Link href={`/mother/tasks/${task.id}`} className="font-extrabold text-[#3c4454] hover:text-[#2f6fa8] dark:text-[#f4efe6]">
                       {task.title}
                     </Link>
-                    {task.isImportant ? <span className="ml-2 text-amber-600">★</span> : null}
+                    {task.isImportant ? <span className="ml-2 text-amber-600 dark:text-[#f6c94a]">★</span> : null}
                     <div className="mt-2 max-w-md">
                       <TaskDetails task={task} times={false} />
                     </div>
@@ -517,7 +518,9 @@ export function TaskBrowser({
                   <td className="px-4 py-3">
                     <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">{formatLongDate(task.assignedDate)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <TaskDate task={task} stacked />
+                  </td>
                   <td className="whitespace-nowrap px-4 py-3">{task.timerMinutes ? `${task.timerMinutes} min` : "No limit"}</td>
                   <td className="px-4 py-3">{task.completion.isCompleted ? "Completed" : task.completion.startedAt ? "Started" : "Pending"}</td>
                   <td className="whitespace-nowrap px-4 py-3">{task.completion.startedAt ? when(task.completion.startedAt, task) : "—"}</td>

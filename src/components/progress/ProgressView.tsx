@@ -21,11 +21,11 @@ export function ProgressView({ audience }: { audience: "mother" | "child" }) {
   if (!report) return <Spinner label="Loading progress" />;
 
   const cards = [
-    ["Assigned", report.totals.assigned, "bg-[#d7ebff] text-[#1d4f86]"],
-    ["Completed", report.totals.completed, "bg-[#d8f3c8] text-[#3d6b24]"],
-    ["Pending", report.totals.pending, "bg-[#ffe4d4] text-[#9a4e2d]"],
-    ["Today", `${report.today.percent}%`, "bg-[#fff1c2] text-[#8a6a12]"],
-    ["This week", `${report.week.percent}%`, "bg-[#ece4ff] text-[#6d56b0]"],
+    ["Assigned", report.totals.assigned, "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]"],
+    ["Completed", report.totals.completed, "bg-[#d8f3c8] text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]"],
+    ["Pending", report.totals.pending, "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]"],
+    ["Today", `${report.today.percent}%`, "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]"],
+    ["This week", `${report.week.percent}%`, "bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]"],
   ] as const;
 
   return (

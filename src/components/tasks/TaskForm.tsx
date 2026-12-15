@@ -333,7 +333,7 @@ export function TaskForm({ task }: { task?: Task }) {
           <p className="text-sm font-bold text-slate-700 dark:text-[#d5deea]">Start from a template</p>
           <div className="flex flex-wrap gap-2">
             {templates.map((template) => (
-              <span key={template.id} className="inline-flex items-center overflow-hidden rounded-full bg-[#ece4ff] text-[#6d56b0]">
+              <span key={template.id} className="inline-flex items-center overflow-hidden rounded-full bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]">
                 <button type="button" onClick={() => applyTemplate(template)} className="py-2 pl-4 pr-2 text-sm font-extrabold">
                   {template.name}
                   <span className="ml-1 font-bold opacity-70">· {template.subjectName}</span>
@@ -496,14 +496,14 @@ export function TaskForm({ task }: { task?: Task }) {
             type="button"
             disabled={!title.trim() || !subjectId}
             onClick={() => setTemplateName(title.trim().slice(0, 60))}
-            className="inline-flex items-center gap-2 rounded-full bg-[#ece4ff] px-5 py-3 font-extrabold text-[#6d56b0] disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-[#ece4ff] px-5 py-3 font-extrabold text-[#6d56b0] disabled:opacity-50 dark:bg-[#352c52] dark:text-[#c7b8f5]"
           >
             <BookmarkPlus className="h-5 w-5" /> Save as template
           </button>
         ) : null}
       </div>
       {!task && templateName !== null ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#ece4ff] p-3">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-[#ece4ff] p-3 dark:bg-[#352c52]">
           <input
             className={`${inputClass} min-w-48 flex-1`}
             value={templateName}
@@ -515,7 +515,7 @@ export function TaskForm({ task }: { task?: Task }) {
           <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim()} className="rounded-full bg-[#6d56b0] px-5 py-3 font-extrabold text-white disabled:opacity-50">
             Save
           </button>
-          <button type="button" onClick={() => setTemplateName(null)} className="rounded-full px-3 py-3 font-extrabold text-[#6d56b0]">
+          <button type="button" onClick={() => setTemplateName(null)} className="rounded-full px-3 py-3 font-extrabold text-[#6d56b0] dark:text-[#c7b8f5]">
             Cancel
           </button>
         </div>

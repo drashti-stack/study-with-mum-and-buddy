@@ -12,9 +12,9 @@ import { api, logOut } from "@/lib/client";
 import type { SessionUser } from "@/lib/types";
 
 const links = [
-  { href: "/child", label: "Today", icon: Home, tint: "bg-[#d7ebff] text-[#2f6fa8]" },
-  { href: "/child/tasks", label: "My work", icon: BookOpen, tint: "bg-[#fff1c2] text-[#8a6a12]" },
-  { href: "/child/exams", label: "Stars", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45]" },
+  { href: "/child", label: "Today", icon: Home, tint: "bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" },
+  { href: "/child/tasks", label: "My work", icon: BookOpen, tint: "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]" },
+  { href: "/child/exams", label: "Stars", icon: Star, tint: "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]" },
 ];
 
 // "Large text" lives in localStorage so it stays on for this phone.
@@ -91,10 +91,10 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
     <div className={`relative min-h-screen overflow-x-hidden bg-[#fff6ea] text-[#3c4454] dark:bg-[#172033] dark:text-[#f4efe6] ${theme === "dark" ? "dark" : ""}`}>
       <NavigationLoader active={moving} />
       <Celebration />
-      <div className="pointer-events-none absolute -left-16 top-10 h-48 w-48 rounded-full bg-[#ffe08a]/70" />
-      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80" />
-      <div className="pointer-events-none absolute bottom-10 right-16 h-40 w-40 rounded-full bg-[#ffd0e4]/70" />
-      <div className="pointer-events-none absolute bottom-24 left-40 h-28 w-28 rounded-full bg-[#c8f6e4]/80" />
+      <div className="pointer-events-none absolute -left-16 top-10 h-48 w-48 rounded-full bg-[#ffe08a]/70 dark:opacity-20" />
+      <div className="pointer-events-none absolute right-0 top-0 h-56 w-56 rounded-full bg-[#b9e0ff]/80 dark:opacity-20" />
+      <div className="pointer-events-none absolute bottom-10 right-16 h-40 w-40 rounded-full bg-[#ffd0e4]/70 dark:opacity-20" />
+      <div className="pointer-events-none absolute bottom-24 left-40 h-28 w-28 rounded-full bg-[#c8f6e4]/80 dark:opacity-20" />
       <aside className="fixed inset-y-4 left-4 z-20 hidden w-28 flex-col items-center rounded-[2rem] bg-white/95 p-4 shadow-[0_12px_40px_rgba(120,100,70,0.08)] md:flex dark:bg-[#243044]/95 dark:shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
         <Buddy className="h-20 w-16" />
         <p className="mb-4 mt-2 break-words text-center text-xs font-extrabold leading-tight text-[#3c4454] dark:text-[#f4efe6]">{user?.name ?? ""}</p>
@@ -181,7 +181,7 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
               onClick={() => {
                 if (pathname !== link.href) setMoving(true);
               }}
-              className={`flex flex-col items-center rounded-3xl py-2.5 text-sm font-extrabold ${active ? link.tint : "text-[#8b93a1]"}`}
+              className={`flex flex-col items-center rounded-3xl py-2.5 text-sm font-extrabold ${active ? link.tint : "text-[#8b93a1] dark:text-[#9aa6b8]"}`}
             >
               <Icon className="mb-1 h-6 w-6" />
               {link.label}

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, Clock3, Download, Paperclip, Pause, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
-import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
+import { formatDateTime, todayISO } from "@/lib/dates";
 import { compressPhoto } from "@/lib/image";
 import type { Task } from "@/lib/types";
 import { downloadAttachments, ImageGallery, PdfList } from "./ImageGallery";
+import { TaskDate } from "@/components/tasks/TaskDate";
 import { TaskTimer, timeTaken } from "./TaskTimer";
 import { SubjectMascot } from "@/components/ui/Characters";
 import { celebrate } from "@/components/ui/Celebration";
@@ -20,9 +21,9 @@ type Status = "todo" | "doing" | "done";
 
 // Big, colourful status for the child, so it can be read without reading words.
 const CHILD_STATUS: Record<Status, { border: string; badge: string; label: string }> = {
-  todo: { border: "border-l-[#e08a5c]", badge: "bg-[#ffe4d4] text-[#9a4e2d]", label: "To do" },
-  doing: { border: "border-l-[#2f6fa8]", badge: "bg-[#d7ebff] text-[#1d4f86]", label: "Doing" },
-  done: { border: "border-l-[#2f8a6f]", badge: "bg-[#d5f5ea] text-[#1f7a68]", label: "Done" },
+  todo: { border: "border-l-[#e08a5c]", badge: "bg-[#ffe4d4] text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]", label: "To do" },
+  doing: { border: "border-l-[#2f6fa8]", badge: "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]", label: "Doing" },
+  done: { border: "border-l-[#2f8a6f]", badge: "bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]", label: "Done" },
 };
 
 export function TaskCard({
@@ -149,16 +150,16 @@ export function TaskCard({
         <div className={`space-y-2 ${child ? "w-full" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={subjectTone(task.subject.name)}>{task.subject.name}</Badge>
-            <Badge className={task.type === "HOMEWORK" ? "bg-[#d7ebff] text-[#2f6fa8]" : "bg-[#d5f5ea] text-[#1f7a68]"}>
+            <Badge className={task.type === "HOMEWORK" ? "bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]" : "bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]"}>
               {task.type === "HOMEWORK" ? "Homework" : "Classwork"}
             </Badge>
             {task.isImportant ? (
-              <Badge className="bg-[#fff1c2] text-[#8a6a12]">
+              <Badge className="bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]">
                 <Star className="h-3.5 w-3.5 fill-[#f6c94a] text-[#f6c94a]" /> Star
               </Badge>
             ) : null}
             {task.timerMinutes ? (
-              <Badge className="bg-[#ece4ff] text-[#6d56b0]">
+              <Badge className="bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]">
                 <Timer className="h-3.5 w-3.5" /> {task.timerMinutes} min
               </Badge>
             ) : null}
@@ -170,7 +171,8 @@ export function TaskCard({
             </Link>
           </h3>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-500 dark:text-[#b7c0ce]">{formatLongDate(task.assignedDate)}</p>
+            <p className="text-sm font-semibold text-slate-500 dark:text-[#b7c0ce]"><TaskDate task={task} />
+            </p>
             {child ? (
               <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-sm font-extrabold ${CHILD_STATUS[status].badge}`}>
                 {status === "done" ? <CheckCircle2 className="h-5 w-5" /> : status === "doing" ? <Play className="h-5 w-5" /> : <Clock3 className="h-5 w-5" />}
@@ -180,15 +182,15 @@ export function TaskCard({
           </div>
         </div>
         {child ? null : task.completion.isCompleted ? (
-          <Badge className="bg-[#d5f5ea] text-[#1f7a68]">
+          <Badge className="bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]">
             <CheckCircle2 className="h-4 w-4" /> Completed
           </Badge>
         ) : task.completion.startedAt ? (
-          <Badge className="bg-[#d7ebff] text-[#2f6fa8]">
+          <Badge className="bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]">
             <Play className="h-4 w-4" /> Started
           </Badge>
         ) : (
-          <Badge className="bg-[#ffe4d4] text-[#b86a45]">
+          <Badge className="bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]">
             <Clock3 className="h-4 w-4" /> Pending
           </Badge>
         )}
@@ -202,7 +204,7 @@ export function TaskCard({
         <div className="mt-3 flex flex-wrap gap-2">
           <ReadAloud text={readText} />
           {!filesHere && task.attachments.length > 0 ? (
-            <Link href={href} className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] shadow-sm">
+            <Link href={href} className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] shadow-sm dark:bg-[#1f3a5c] dark:text-[#9ec9f5]">
               <Paperclip className="h-5 w-5" /> {task.attachments.length === 1 ? "1 file" : `${task.attachments.length} files`}
             </Link>
           ) : null}
@@ -238,7 +240,7 @@ export function TaskCard({
         </div>
       ) : null}
       {task.completion.reviewStatus === "APPROVED" && task.completion.isCompleted ? (
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#d8f3c8] px-4 py-2 font-extrabold text-[#3d6b24]">
+        <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#d8f3c8] px-4 py-2 font-extrabold text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]">
           <ThumbsUp className="h-5 w-5" /> {child ? "Mum says it looks good!" : "You said it looks good"}
         </p>
       ) : null}
@@ -296,7 +298,7 @@ export function TaskCard({
               <button type="button" disabled={busy} onClick={() => void review("approve")} className="inline-flex items-center gap-2 rounded-full bg-[#2f8a6f] px-4 py-3 font-extrabold text-white disabled:opacity-60">
                 <ThumbsUp className="h-5 w-5" /> Looks good
               </button>
-              <button type="button" disabled={busy} onClick={() => setRedoOpen(true)} className="inline-flex items-center gap-2 rounded-full bg-[#ffe4d4] px-4 py-3 font-extrabold text-[#9a4e2d]">
+              <button type="button" disabled={busy} onClick={() => setRedoOpen(true)} className="inline-flex items-center gap-2 rounded-full bg-[#ffe4d4] px-4 py-3 font-extrabold text-[#9a4e2d] dark:bg-[#4a2f24] dark:text-[#ffb48a]">
                 <Undo2 className="h-5 w-5" /> Ask to redo
               </button>
             </div>
@@ -357,7 +359,7 @@ export function TaskCard({
                 type="button"
                 disabled={busy || preparing}
                 onClick={() => void send("stop")}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 text-lg font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 text-lg font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60 dark:bg-[#3d3420] dark:text-[#f6d77a]"
               >
                 <Pause className="h-5 w-5" />
                 {busy ? <BusyLabel label="Stopping" /> : "Oops, start later"}
@@ -370,7 +372,7 @@ export function TaskCard({
                 type="button"
                 disabled={busy}
                 onClick={() => void send("reopen")}
-                className="inline-flex items-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60 dark:bg-[#3d3420] dark:text-[#f6d77a]"
               >
                 <RotateCcw className="h-5 w-5" />
                 {busy ? <BusyLabel label="Opening" /> : "Oops, not done yet"}

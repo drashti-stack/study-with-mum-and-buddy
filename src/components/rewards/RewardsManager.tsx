@@ -142,7 +142,7 @@ export function RewardsManager() {
                   ) : goal.kind === "STREAK" ? (
                     <Flame className="h-4 w-4 text-[#e08a5c]" />
                   ) : (
-                    <CalendarCheck className="h-4 w-4 text-[#2f6fa8]" />
+                    <CalendarCheck className="h-4 w-4 text-[#2f6fa8] dark:text-[#9ec9f5]" />
                   )}
                   {goal.kind === "WEEK" ? `Every task ${formatLongDate(goal.startDate!)} to ${formatLongDate(goal.endDate!)}` : `${goal.target} ${goal.kind === "STARS" ? "stars" : "days in a row"}`} ·{" "}
                   {goal.unlocked ? "Ready to give! 🎉" : weekStatus(goal) ?? `${goal.remaining} more to go`}
@@ -184,7 +184,7 @@ export function RewardsManager() {
                 type="button"
                 disabled={busy}
                 onClick={() => void run(() => api<Data>(`/api/rewards/goals/${goal.id}`, { method: "PATCH", body: JSON.stringify({ action: "again" }) }), "Treat offered again")}
-                className="inline-flex items-center gap-2 rounded-full bg-[#fff1c2] px-4 py-2 font-extrabold text-[#8a6a12]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#fff1c2] px-4 py-2 font-extrabold text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]"
               >
                 <RotateCcw className="h-4 w-4" /> Offer again
               </button>

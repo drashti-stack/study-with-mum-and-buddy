@@ -71,10 +71,10 @@ export function WeeklyReport() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ["Finished", `${shown.totals.completed} of ${shown.totals.assigned}`, "bg-[#d8f3c8] text-[#3d6b24]"],
-              ["Missed", String(shown.totals.missed), "bg-[#ffd6e0] text-[#9a3458]"],
-              ["Time spent", minutes(shown.totals.minutes), "bg-[#d7ebff] text-[#1d4f86]"],
-              ["Photos checked", `👍 ${shown.totals.approved} · ↩️ ${shown.totals.redo}`, "bg-[#fff1c2] text-[#8a6a12]"],
+              ["Finished", `${shown.totals.completed} of ${shown.totals.assigned}`, "bg-[#d8f3c8] text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]"],
+              ["Missed", String(shown.totals.missed), "bg-[#ffd6e0] text-[#9a3458] dark:bg-[#4a2433] dark:text-[#f3a0b8]"],
+              ["Time spent", minutes(shown.totals.minutes), "bg-[#d7ebff] text-[#1d4f86] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]"],
+              ["Photos checked", `👍 ${shown.totals.approved} · ↩️ ${shown.totals.redo}`, "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]"],
             ].map(([label, value, tone]) => (
               <div key={label} className={`rounded-3xl p-4 ${tone}`}>
                 <p className="text-sm font-extrabold opacity-80">{label}</p>
@@ -131,7 +131,7 @@ export function WeeklyReport() {
 
           <section className="rounded-3xl bg-white p-5 shadow-sm dark:bg-[#243044]">
             <h2 className="mb-3 text-xl font-extrabold text-[#243044] dark:text-[#f4efe6]">Not finished ({shown.missed.length})</h2>
-            {shown.missed.length === 0 ? <p className="font-bold text-[#3d6b24]">Everything was finished. 🎉</p> : null}
+            {shown.missed.length === 0 ? <p className="font-bold text-[#3d6b24] dark:text-[#9be07a]">Everything was finished. 🎉</p> : null}
             <ul className="space-y-2">
               {shown.missed.map((task) => (
                 <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#fff8ee] px-4 py-3 dark:bg-[#1e2940]">

@@ -5,15 +5,15 @@ import { Buddy } from "./Characters";
 
 export function subjectTone(name: string) {
   const tones: Record<string, string> = {
-    "Hindi Literature": "bg-[#ece4ff] text-[#6d56b0]",
-    "Hindi Grammar": "bg-[#f8d7e8] text-[#9d3d6b]",
-    "English Literature": "bg-[#fff1c2] text-[#8a6a12]",
-    "English Grammar": "bg-[#ffe8c2] text-[#8a5a12]",
-    EVS: "bg-[#d5f5ea] text-[#1f7a68]",
-    Maths: "bg-[#d7ebff] text-[#2f6fa8]",
-    Gujarati: "bg-[#ffe4d4] text-[#b86a45]",
+    "Hindi Literature": "bg-[#ece4ff] text-[#6d56b0] dark:bg-[#352c52] dark:text-[#c7b8f5]",
+    "Hindi Grammar": "bg-[#f8d7e8] text-[#9d3d6b] dark:bg-[#4a2433] dark:text-[#f3a0b8]",
+    "English Literature": "bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]",
+    "English Grammar": "bg-[#ffe8c2] text-[#8a5a12] dark:bg-[#3d3420] dark:text-[#f6d77a]",
+    EVS: "bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]",
+    Maths: "bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]",
+    Gujarati: "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]",
   };
-  return tones[name] ?? "bg-[#f3efe8] text-[#6b7280]";
+  return tones[name] ?? "bg-[#f3efe8] text-[#6b7280] dark:bg-[#2c3850] dark:text-[#b7c0ce]";
 }
 
 export function Badge({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -28,7 +28,7 @@ export function BusyLabel({ label }: { label: string }) {
   return (
     <span className="inline-flex items-center justify-center gap-2">
       <span className="inline-flex items-end gap-1" aria-hidden>
-        <span className="loader-dot h-2 w-2 rounded-full bg-white" />
+        <span className="loader-dot h-2 w-2 rounded-full bg-white dark:bg-[#243044]" />
         <span className="loader-dot h-2 w-2 rounded-full bg-[#ffe9a0] [animation-delay:0.15s]" />
         <span className="loader-dot h-2 w-2 rounded-full bg-[#ffd0e4] [animation-delay:0.3s]" />
       </span>
@@ -76,7 +76,7 @@ export function NavigationLoader({ active }: { active: boolean }) {
 export function ErrorBanner({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700" role="alert">
+    <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 dark:bg-[#4a2433] dark:text-[#ffb3c6] dark:border-[#7a3a52]" role="alert">
       {message}
     </p>
   );
@@ -136,7 +136,7 @@ export function Field({
     <div className="block space-y-1.5">
       <span className="text-sm font-bold text-slate-700 dark:text-[#d5deea]">{label}</span>
       {children}
-      {error ? <span className="block text-sm font-semibold text-rose-600">{error}</span> : null}
+      {error ? <span className="block text-sm font-semibold text-rose-600 dark:text-[#ff9fb5]">{error}</span> : null}
     </div>
   );
 }

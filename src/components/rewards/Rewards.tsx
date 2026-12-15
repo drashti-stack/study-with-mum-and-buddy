@@ -8,14 +8,14 @@ import type { RewardDay, RewardGoal, Rewards } from "@/lib/types";
 export function RewardTiles({ rewards, who = "You" }: { rewards: Rewards; who?: string }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <div className="rounded-3xl bg-[#fff1c2] p-4 text-center text-[#8a6a12] shadow-sm">
+      <div className="rounded-3xl bg-[#fff1c2] p-4 text-center text-[#8a6a12] shadow-sm dark:bg-[#3d3420] dark:text-[#f6d77a]">
         <p className="flex items-center justify-center gap-2 text-4xl font-extrabold">
           <Star className="h-9 w-9 fill-[#f6c94a] text-[#f6c94a]" />
           {rewards.stars}
         </p>
         <p className="mt-1 text-sm font-extrabold">stars</p>
       </div>
-      <div className="rounded-3xl bg-[#ffe4d4] p-4 text-center text-[#9a4e2d] shadow-sm">
+      <div className="rounded-3xl bg-[#ffe4d4] p-4 text-center text-[#9a4e2d] shadow-sm dark:bg-[#4a2f24] dark:text-[#ffb48a]">
         <p className="flex items-center justify-center gap-2 text-4xl font-extrabold">
           <Flame className="h-9 w-9 fill-[#ffb48a] text-[#e08a5c]" />
           {rewards.streak}
@@ -32,9 +32,9 @@ export function RewardTiles({ rewards, who = "You" }: { rewards: Rewards; who?: 
 
 function sticker(day: RewardDay) {
   if (day.assigned === 0) return { icon: "·", tone: "bg-[#f3efe8] text-[#b7c0ce] dark:bg-[#2c3850]", label: "no work" };
-  if (day.completed === day.assigned) return { icon: "⭐", tone: "bg-[#fff1c2]", label: "all done" };
-  if (day.completed > 0) return { icon: "🙂", tone: "bg-[#d7ebff]", label: `${day.completed} of ${day.assigned} done` };
-  return { icon: "○", tone: "bg-[#ffe4d4] text-[#b86a45]", label: "not done yet" };
+  if (day.completed === day.assigned) return { icon: "⭐", tone: "bg-[#fff1c2] dark:bg-[#3d3420]", label: "all done" };
+  if (day.completed > 0) return { icon: "🙂", tone: "bg-[#d7ebff] dark:bg-[#1f3a5c]", label: `${day.completed} of ${day.assigned} done` };
+  return { icon: "○", tone: "bg-[#ffe4d4] text-[#b86a45] dark:bg-[#4a2f24] dark:text-[#ffb48a]", label: "not done yet" };
 }
 
 /** A sticker chart for the last week: a star for every day with all work finished. */
@@ -83,7 +83,7 @@ export function GoalsCard({ goals, forMum = false }: { goals: RewardGoal[]; forM
         <Gift className="h-6 w-6 text-[#e08a5c]" /> {forMum ? "Treats" : "My treats"}
       </h2>
       {ready.map((goal) => (
-        <p key={goal.id} className="rounded-3xl bg-[#d8f3c8] px-4 py-3 text-lg font-extrabold text-[#3d6b24]">
+        <p key={goal.id} className="rounded-3xl bg-[#d8f3c8] px-4 py-3 text-lg font-extrabold text-[#3d6b24] dark:bg-[#24402f] dark:text-[#9be07a]">
           🎉 {forMum ? `Ready to give: ${goal.title}` : `You earned: ${goal.title}! Ask Mum.`}
         </p>
       ))}

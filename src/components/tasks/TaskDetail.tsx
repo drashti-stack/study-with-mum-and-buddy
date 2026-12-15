@@ -101,7 +101,7 @@ export function TaskDetail({ id, audience }: { id: string; audience: "mother" | 
             type="button"
             disabled={copying}
             onClick={() => void copyTo(addDays(task.assignedDate > todayISO() ? task.assignedDate : todayISO(), 1))}
-            className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-full bg-[#d7ebff] px-4 py-3 font-extrabold text-[#1d4f86] disabled:opacity-60 dark:bg-[#1f3a5c] dark:text-[#9ec9f5]"
           >
             <Copy className="h-5 w-5" /> Copy to {task.assignedDate >= todayISO() ? "next day" : "tomorrow"}
           </button>
