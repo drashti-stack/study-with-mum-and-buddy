@@ -650,16 +650,20 @@ export async function progressReport(): Promise<ProgressReport> {
 
 type RewardDayTally = { assigned: number; completed: number; onTime: number };
 
-/** Per assigned day up to today: tasks given, finished, and finished on (or before) that day. */
+/**
+ * Per day up to today: tasks given, finished, and finished on (or before) that day.
+ * A task Mum moved to another day counts on its own date, so stars, bonuses and streaks
+ * follow the day the work was set for.
+ */
 async function rewardDays(childId: string) {
   const today = todayISO();
   const tasks = await prisma.task.findMany({
-    where: { assignedDate: { lte: parseDateOnly(today) } },
-    select: { assignedDate: true, completions: { where: { childId }, select: { isCompleted: true, completedAt: true } } },
+    select: { assignedDate: true, originalDate: true, completions: { where: { childId }, select: { isCompleted: true, completedAt: true } } },
   });
   const days = new Map<string, RewardDayTally>();
   for (const task of tasks) {
-    const date = formatDateOnly(task.assignedDate);
+    const date = ownDate(task);
+    if (date > today) continue;
     const day = days.get(date) ?? { assigned: 0, completed: 0, onTime: 0 };
     day.assigned += 1;
     const done = task.completions.find((item) => item.isCompleted);
