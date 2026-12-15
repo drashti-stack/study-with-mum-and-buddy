@@ -1,43 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 
 type Toast = { id: number; message: string };
 
 let nextId = 1;
-const visible: Toast[] = [];
+let visible: Toast[] = [];
+const none: Toast[] = [];
 const listeners = new Set<() => void>();
 
 export function notify(message: string) {
   const toast = { id: nextId++, message };
-  visible.push(toast);
+  visible = [...visible, toast];
   listeners.forEach((listener) => listener());
   window.setTimeout(() => {
-    const index = visible.findIndex((item) => item.id === toast.id);
-    if (index >= 0) visible.splice(index, 1);
+    visible = visible.filter((item) => item.id !== toast.id);
     listeners.forEach((listener) => listener());
   }, 4200);
 }
 
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function Toaster() {
-  const [toasts, setToasts] = useState<Toast[]>(() => [...visible]);
-  const [ready, setReady] = useState(false);
+  // On the server (and the first paint) there are no toasts, so nothing is portalled before the page is ready.
+  const toasts = useSyncExternalStore(subscribe, () => visible, () => none);
 
-  useEffect(() => {
-    function refresh() {
-      setToasts([...visible]);
-    }
-    listeners.add(refresh);
-    refresh();
-    setReady(true);
-    return () => {
-      listeners.delete(refresh);
-    };
-  }, []);
-
-  if (!ready || toasts.length === 0) return null;
+  if (toasts.length === 0) return null;
 
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 top-5 z-[80] flex justify-center px-4">

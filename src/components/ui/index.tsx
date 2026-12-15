@@ -57,15 +57,15 @@ export function NavigationLoader({ active }: { active: boolean }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!active) {
-      setVisible(false);
-      return;
-    }
+    if (!active) return;
     const timer = window.setTimeout(() => setVisible(true), 160);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      setVisible(false);
+    };
   }, [active]);
 
-  if (!visible) return null;
+  if (!active || !visible) return null;
   return (
     <div className="pointer-events-none fixed inset-0 z-40 hidden items-center justify-center md:flex">
       <Spinner label="One moment" />

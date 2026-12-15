@@ -105,8 +105,11 @@ export function TaskForm({ task }: { task?: Task }) {
     subjectsRef.current = subjects;
   }, [subjects]);
 
+  // Pages stay alive in the background (cacheComponents), and effects run again when
+  // the New task page is shown again: start with an empty form each time.
   useEffect(() => {
     if (task) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on re-show, see above
     setTitle("");
     setDescription("");
     setType("HOMEWORK");

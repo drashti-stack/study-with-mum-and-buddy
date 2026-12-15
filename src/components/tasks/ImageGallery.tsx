@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import type { Attachment } from "@/lib/types";
 
@@ -30,10 +30,15 @@ function clampZoom(value: number) {
 
 function useFingerZoom(active: boolean) {
   const scroller = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoomState] = useState(1);
   const zoomRef = useRef(1);
   const touched = useRef(0);
-  zoomRef.current = zoom;
+
+  // Keep the ref (read by the touch handlers) in step with the state.
+  function setZoom(next: number) {
+    zoomRef.current = next;
+    setZoomState(next);
+  }
 
   function zoomAt(next: number, clientX: number, clientY: number) {
     const el = scroller.current;
@@ -59,6 +64,10 @@ function useFingerZoom(active: boolean) {
     });
   }
 
+  // Touch and wheel handlers always use the latest zoom helpers without re-subscribing.
+  const zoomTo = useEffectEvent(zoomAt);
+  const pinchTo = useEffectEvent(setZoom);
+
   useEffect(() => {
     const el = scroller.current;
     if (!el || !active) return;
@@ -80,7 +89,7 @@ function useFingerZoom(active: boolean) {
     function onTouchMove(event: TouchEvent) {
       if (event.touches.length === 2 && startDist > 0) {
         event.preventDefault();
-        setZoom(clampZoom(startZoom * (distance(event.touches) / startDist)));
+        pinchTo(clampZoom(startZoom * (distance(event.touches) / startDist)));
       }
     }
 
@@ -91,7 +100,7 @@ function useFingerZoom(active: boolean) {
         lastTap = 0;
         touched.current = now;
         const touch = event.changedTouches[0];
-        zoomAt(zoomRef.current > 1 ? 1 : 2.5, touch.clientX, touch.clientY);
+        zoomTo(zoomRef.current > 1 ? 1 : 2.5, touch.clientX, touch.clientY);
         return;
       }
       lastTap = now;
@@ -101,7 +110,7 @@ function useFingerZoom(active: boolean) {
       if (!event.ctrlKey) return;
       event.preventDefault();
       const next = zoomRef.current * (event.deltaY < 0 ? 1.12 : 0.88);
-      zoomAt(next, event.clientX, event.clientY);
+      zoomTo(next, event.clientX, event.clientY);
     }
 
     el.addEventListener("touchstart", onTouchStart, { passive: true });

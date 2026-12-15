@@ -45,7 +45,6 @@ export function DateField({
 
   useEffect(() => {
     if (!open) return;
-    setMonth(value ? value.slice(0, 7) : currentMonth());
     function onPointer(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
@@ -58,7 +57,7 @@ export function DateField({
       window.removeEventListener("mousedown", onPointer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, value]);
+  }, [open]);
 
   function choose(date: string) {
     onChange(date);
@@ -71,7 +70,10 @@ export function DateField({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open) setMonth(value ? value.slice(0, 7) : currentMonth());
+          setOpen(!open);
+        }}
         className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#eadfce] bg-white px-4 py-3 text-left text-base font-extrabold text-[#243044] shadow-sm outline-none ring-[#d7ebff] transition hover:border-[#c9bba6] focus:border-[#8ebff0] focus:ring-4 dark:border-[#3a465c] dark:bg-[#1e2940] dark:text-[#f4efe6]"
       >
         <span className={value ? "" : "font-semibold text-[#8b93a1]"}>{value ? formatLongDate(value) : "DD-MM-YYYY"}</span>

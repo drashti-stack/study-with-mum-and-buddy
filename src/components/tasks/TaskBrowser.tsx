@@ -101,7 +101,7 @@ export function TaskBrowser({
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
   const [important, setImportant] = useState(importantOnly ? "true" : "");
-  const [loading, setLoading] = useState(true);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "search">("list");
   const [error, setError] = useState("");
   const router = useRouter();
@@ -161,7 +161,7 @@ export function TaskBrowser({
     }
   }, [audience]);
 
-  useEffect(() => {
+  const query = (() => {
     const params = new URLSearchParams();
     if (overdueOnly) params.set("overdue", "true");
     if (q.trim()) params.set("q", q.trim());
@@ -170,18 +170,23 @@ export function TaskBrowser({
     if (type) params.set("type", type);
     if (status) params.set("status", status);
     if (important) params.set("important", important);
-    setLoading(true);
+    // reloadKey forces a fresh load after moving or deleting tasks.
+    return `${params.toString()}#${reloadKey}`;
+  })();
+  const loading = loadedQuery !== query;
+
+  useEffect(() => {
     const handle = window.setTimeout(() => {
-      api<{ tasks: Task[] }>(`/api/tasks?${params.toString()}`)
+      api<{ tasks: Task[] }>(`/api/tasks?${query.split("#")[0]}`)
         .then((data) => {
           setTasks(data.tasks);
           setError("");
         })
         .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load tasks"))
-        .finally(() => setLoading(false));
+        .finally(() => setLoadedQuery(query));
     }, 200);
     return () => window.clearTimeout(handle);
-  }, [q, date, subjectId, type, status, important, overdueOnly, reloadKey]);
+  }, [query]);
 
   const defaultDate = importantOnly || overdueOnly || searchPage ? "" : todayISO();
   const activeFilters = [q.trim(), subjectId, type, status, importantOnly ? "" : important].filter(Boolean).length + (date !== defaultDate ? 1 : 0);

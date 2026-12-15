@@ -71,11 +71,10 @@ export function MotherShell({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<AppNotification[]>([]);
   const [unread, setUnread] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
-  const [moving, setMoving] = useState(false);
-
-  useEffect(() => {
-    setMoving(false);
-  }, [pathname]);
+  // The page a tap is moving away from; the loader shows until the path changes.
+  const [movingFrom, setMovingFrom] = useState<string | null>(null);
+  const moving = movingFrom === pathname;
+  const setMoving = (on: boolean) => setMovingFrom(on ? pathname : null);
 
   useEffect(() => {
     api<{ user: SessionUser }>("/api/auth/me").then((data) => setUser(data.user)).catch(() => undefined);

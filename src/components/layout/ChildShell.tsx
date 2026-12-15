@@ -28,6 +28,22 @@ function subscribeBigText(listener: () => void) {
     window.removeEventListener("storage", listener);
   };
 }
+// The child's light/dark choice, remembered on this device.
+const THEME_KEY = "child-theme";
+const themeListeners = new Set<() => void>();
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    themeListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+function setTheme(theme: "light" | "dark") {
+  window.localStorage.setItem(THEME_KEY, theme);
+  themeListeners.forEach((listener) => listener());
+}
+
 function setBigText(on: boolean) {
   window.localStorage.setItem(BIG_TEXT_KEY, on ? "1" : "0");
   bigTextListeners.forEach((listener) => listener());
@@ -51,23 +67,15 @@ export function ChildShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [themeReady, setThemeReady] = useState(false);
-
-  useEffect(() => {
-    setMoving(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("child-theme");
-    if (saved === "dark" || saved === "light") setTheme(saved);
-    setThemeReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (themeReady) window.localStorage.setItem("child-theme", theme);
-  }, [theme, themeReady]);
+  // The page a tap is moving away from; the loader shows until the path changes.
+  const [movingFrom, setMovingFrom] = useState<string | null>(null);
+  const moving = movingFrom === pathname;
+  const setMoving = (on: boolean) => setMovingFrom(on ? pathname : null);
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    () => (window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"),
+    () => "light" as const,
+  );
 
   useEffect(() => {
     api<{ user: SessionUser }>("/api/auth/me").then((data) => setUser(data.user)).catch(() => undefined);
