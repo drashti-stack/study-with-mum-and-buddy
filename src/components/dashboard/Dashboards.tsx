@@ -20,6 +20,11 @@ export function byProgress(tasks: Task[]) {
   return [...tasks].sort((a, b) => rank(a) - rank(b));
 }
 
+/** Newest first: the task Mum created most recently is at the top. Moving a task to another day keeps its created time. */
+export function byNewest(tasks: Task[]) {
+  return [...tasks].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 type ChildHome = {
   name: string;
   rewards: Rewards;
@@ -367,6 +372,13 @@ export function ChildDashboard() {
           </p>
         </section>
       ) : null}
+      <section className="space-y-3">
+        <h2 className="text-2xl font-extrabold">Today’s work</h2>
+        {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">Nothing for today. Time to play.</p> : null}
+        {byNewest(data.todayTasks).map((task) => (
+          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
+        ))}
+      </section>
       {data.yesterdayTasks.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-2xl font-extrabold">Yesterday</h2>
@@ -375,18 +387,11 @@ export function ChildDashboard() {
           ) : (
             <p className="font-bold text-[#3d6b24] dark:text-[#9be07a]">{formatLongDate(data.yesterday)} is all finished. Well done!</p>
           )}
-          {byProgress(data.yesterdayTasks).map((task) => (
+          {byNewest(data.yesterdayTasks).map((task) => (
             <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
           ))}
         </section>
       ) : null}
-      <section className="space-y-3">
-        <h2 className="text-2xl font-extrabold">Today’s work</h2>
-        {data.todayTasks.length === 0 && !allDone && !yesterdayWaiting ? <p className="rounded-[2rem] bg-white p-6 font-bold text-[#7b8494] dark:bg-[#243044] dark:text-[#d5deea]">Nothing for today. Time to play.</p> : null}
-        {byProgress(data.todayTasks).map((task) => (
-          <TaskCard key={task.id} task={task} audience="child" canReopen={data.childCanReopenTasks} compact onChange={apply} />
-        ))}
-      </section>
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-2xl font-extrabold">
