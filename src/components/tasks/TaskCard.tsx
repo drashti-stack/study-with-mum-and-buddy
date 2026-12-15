@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Clock3, Download, Paperclip, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
+import { Camera, CheckCircle2, Clock3, Download, Paperclip, Pause, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, formatLongDate, todayISO } from "@/lib/dates";
 import { compressPhoto } from "@/lib/image";
@@ -64,7 +64,7 @@ export function TaskCard({
     };
   }, [photo]);
 
-  async function send(action: "start" | "complete" | "reopen") {
+  async function send(action: "start" | "stop" | "complete" | "reopen") {
     setBusy(true);
     setError("");
     try {
@@ -343,15 +343,26 @@ export function TaskCard({
               </div>
             </div>
           ) : status === "doing" ? (
-            <button
-              type="button"
-              disabled={busy || preparing}
-              onClick={() => camera.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#243044] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60 dark:bg-[#2f8a6f]"
-            >
-              <Camera className="h-6 w-6" />
-              {preparing ? <BusyLabel label="Getting photo" /> : "Done? Take a photo"}
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={busy || preparing}
+                onClick={() => camera.current?.click()}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#243044] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#1a2433] disabled:opacity-60 dark:bg-[#2f8a6f]"
+              >
+                <Camera className="h-6 w-6" />
+                {preparing ? <BusyLabel label="Getting photo" /> : "Done? Take a photo"}
+              </button>
+              <button
+                type="button"
+                disabled={busy || preparing}
+                onClick={() => void send("stop")}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 text-lg font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60"
+              >
+                <Pause className="h-5 w-5" />
+                {busy ? <BusyLabel label="Stopping" /> : "Oops, start later"}
+              </button>
+            </div>
           ) : canUndo ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-lg font-extrabold text-[#1f7a68] dark:text-[#7fd6b4]">Yay! All done.</p>

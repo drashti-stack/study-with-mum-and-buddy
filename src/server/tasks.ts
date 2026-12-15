@@ -314,7 +314,7 @@ async function removeProofPhotos(taskId: string) {
 export async function setCompletion(
   taskId: string,
   childId: string,
-  action: "start" | "complete" | "reopen",
+  action: "start" | "stop" | "complete" | "reopen",
   photo: File | null = null,
 ) {
   const task = await prisma.task.findUnique({ where: { id: taskId } });
@@ -338,6 +338,19 @@ export async function setCompletion(
       await prisma.taskCompletion.create({
         data: { taskId, childId, isCompleted: false, startedAt, completedAt: null },
       });
+    }
+    return getTask(taskId);
+  }
+
+  if (action === "stop") {
+    // "Oops, start later": started by mistake or put on hold. Back to "to do" and the
+    // timer starts afresh next time. A "redo" note from Mum stays.
+    const existing = await prisma.taskCompletion.findUnique({
+      where: { taskId_childId: { taskId, childId } },
+    });
+    if (existing?.isCompleted) throw new ApiError(409, "This task is already completed");
+    if (existing?.startedAt) {
+      await prisma.taskCompletion.update({ where: { id: existing.id }, data: { startedAt: null } });
     }
     return getTask(taskId);
   }
