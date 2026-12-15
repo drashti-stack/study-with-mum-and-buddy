@@ -15,9 +15,16 @@ import { buttonClass, ErrorBanner, inputClass, ProgressBar, Spinner } from "@/co
 import { notify } from "@/components/ui/Toast";
 
 // Child lists show what still needs doing first: to do, then in progress, then done.
-/** Newest first: the task Mum created most recently is at the top. Moving a task to another day keeps its created time. */
+/**
+ * Order of one day's tasks: the day's own tasks first, newest created on top; then
+ * unfinished tasks moved in from earlier days, the most recent day first.
+ */
 export function byNewest(tasks: Task[]) {
-  return [...tasks].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...tasks].sort((a, b) => {
+    if (!a.originalDate !== !b.originalDate) return a.originalDate ? 1 : -1;
+    if (a.originalDate && b.originalDate && a.originalDate !== b.originalDate) return b.originalDate.localeCompare(a.originalDate);
+    return b.createdAt.localeCompare(a.createdAt);
+  });
 }
 
 type ChildHome = {

@@ -63,13 +63,18 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
   return where;
 }
 
-// Everywhere tasks are listed, the newest-created task of a day comes first.
+/**
+ * Order of one day's tasks everywhere: the day's own tasks first (newest created on top),
+ * then unfinished tasks moved in from earlier days (the most recent day first).
+ */
+export const TASKS_OF_A_DAY: Prisma.TaskOrderByWithRelationInput[] = [{ originalDate: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }];
+
 export async function listTasks(filters: TaskFilters) {
   const childId = await getChildId();
   const tasks = await prisma.task.findMany({
     where: taskWhere(filters, childId),
     include: taskInclude,
-    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, { createdAt: "desc" }] : [{ assignedDate: "desc" }, { createdAt: "desc" }],
+    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, ...TASKS_OF_A_DAY] : [{ assignedDate: "desc" }, ...TASKS_OF_A_DAY],
     take: 500,
   });
   return {
@@ -719,7 +724,7 @@ export async function dashboardData() {
   const tasks = await prisma.task.findMany({
     where: { assignedDate: parseDateOnly(today) },
     include: taskInclude,
-    orderBy: { createdAt: "desc" },
+    orderBy: TASKS_OF_A_DAY,
   });
   const all = await prisma.task.findMany({ select: { type: true, isImportant: true, assignedDate: true } });
   const notifications = await prisma.notification.findMany({
@@ -792,7 +797,7 @@ export async function calendarMonth(month: string) {
       assignedDate: { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) },
     },
     include: taskInclude,
-    orderBy: { createdAt: "desc" },
+    orderBy: TASKS_OF_A_DAY,
   });
   const days: Record<string, CalendarDay> = {};
   for (const task of tasks) {
@@ -823,17 +828,17 @@ export async function childHome() {
     prisma.task.findMany({
       where: { assignedDate: parseDateOnly(today) },
       include: taskInclude,
-      orderBy: { createdAt: "desc" },
+      orderBy: TASKS_OF_A_DAY,
     }),
     prisma.task.findMany({
       where: { assignedDate: parseDateOnly(yesterday) },
       include: taskInclude,
-      orderBy: { createdAt: "desc" },
+      orderBy: TASKS_OF_A_DAY,
     }),
     prisma.task.findMany({
       where: { isImportant: true },
       include: taskInclude,
-      orderBy: [{ assignedDate: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ assignedDate: "desc" }, ...TASKS_OF_A_DAY],
       take: 8,
     }),
     prisma.notification.findMany({

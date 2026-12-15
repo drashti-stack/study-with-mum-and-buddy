@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
-import { getChildId } from "./tasks";
+import { getChildId, TASKS_OF_A_DAY } from "./tasks";
 import { addDays, eachDate, formatDateOnly, parseDateOnly } from "@/lib/dates";
 import type { WeeklySummary } from "@/lib/types";
 
@@ -16,7 +16,7 @@ export async function weeklySummary(start: string): Promise<WeeklySummary> {
       completions: { where: { childId } },
       attachments: { where: { isProof: true }, select: { id: true } },
     },
-    orderBy: [{ assignedDate: "asc" }, { createdAt: "desc" }],
+    orderBy: [{ assignedDate: "asc" }, ...TASKS_OF_A_DAY],
   });
 
   const minutesOf = (task: (typeof tasks)[number]) => {
