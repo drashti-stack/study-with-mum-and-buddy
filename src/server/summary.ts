@@ -16,7 +16,7 @@ export async function weeklySummary(start: string): Promise<WeeklySummary> {
       completions: { where: { childId } },
       attachments: { where: { isProof: true }, select: { id: true } },
     },
-    orderBy: [{ assignedDate: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ assignedDate: "asc" }, { createdAt: "desc" }],
   });
 
   const minutesOf = (task: (typeof tasks)[number]) => {

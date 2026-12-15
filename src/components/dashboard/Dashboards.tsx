@@ -15,11 +15,6 @@ import { buttonClass, ErrorBanner, inputClass, ProgressBar, Spinner } from "@/co
 import { notify } from "@/components/ui/Toast";
 
 // Child lists show what still needs doing first: to do, then in progress, then done.
-export function byProgress(tasks: Task[]) {
-  const rank = (task: Task) => (task.completion.isCompleted ? 2 : task.completion.startedAt ? 1 : 0);
-  return [...tasks].sort((a, b) => rank(a) - rank(b));
-}
-
 /** Newest first: the task Mum created most recently is at the top. Moving a task to another day keeps its created time. */
 export function byNewest(tasks: Task[]) {
   return [...tasks].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -179,21 +174,21 @@ export function MotherDashboard() {
       label: "To do",
       tone: "bg-[#ffe4d4] text-[#9a4e2d]",
       dot: "bg-[#e08a5c]",
-      tasks: data.todayTasks.filter((task) => !task.completion.isCompleted && !task.completion.startedAt),
+      tasks: byNewest(data.todayTasks.filter((task) => !task.completion.isCompleted && !task.completion.startedAt)),
     },
     {
       key: "in-progress",
       label: "In progress",
       tone: "bg-[#d7ebff] text-[#1d4f86]",
       dot: "bg-[#2f6fa8]",
-      tasks: data.todayTasks.filter((task) => !task.completion.isCompleted && task.completion.startedAt),
+      tasks: byNewest(data.todayTasks.filter((task) => !task.completion.isCompleted && task.completion.startedAt)),
     },
     {
       key: "completed",
       label: "Completed",
       tone: "bg-[#d8f3c8] text-[#3d6b24]",
       dot: "bg-[#5a9a3a]",
-      tasks: data.todayTasks.filter((task) => task.completion.isCompleted),
+      tasks: byNewest(data.todayTasks.filter((task) => task.completion.isCompleted)),
     },
   ];
 

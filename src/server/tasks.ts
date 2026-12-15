@@ -63,12 +63,13 @@ function taskWhere(filters: TaskFilters, childId: string): Prisma.TaskWhereInput
   return where;
 }
 
+// Everywhere tasks are listed, the newest-created task of a day comes first.
 export async function listTasks(filters: TaskFilters) {
   const childId = await getChildId();
   const tasks = await prisma.task.findMany({
     where: taskWhere(filters, childId),
     include: taskInclude,
-    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, { createdAt: "asc" }] : [{ assignedDate: "desc" }, { createdAt: "desc" }],
+    orderBy: filters.month && !filters.date ? [{ assignedDate: "asc" }, { createdAt: "desc" }] : [{ assignedDate: "desc" }, { createdAt: "desc" }],
     take: 500,
   });
   return {
@@ -677,7 +678,7 @@ export async function dashboardData() {
   const tasks = await prisma.task.findMany({
     where: { assignedDate: parseDateOnly(today) },
     include: taskInclude,
-    orderBy: [{ isImportant: "desc" }, { createdAt: "asc" }],
+    orderBy: { createdAt: "desc" },
   });
   const all = await prisma.task.findMany({ select: { type: true, isImportant: true, assignedDate: true } });
   const notifications = await prisma.notification.findMany({
@@ -750,7 +751,7 @@ export async function calendarMonth(month: string) {
       assignedDate: { gte: parseDateOnly(bounds.start), lte: parseDateOnly(bounds.end) },
     },
     include: taskInclude,
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
   const days: Record<string, CalendarDay> = {};
   for (const task of tasks) {
@@ -781,12 +782,12 @@ export async function childHome() {
     prisma.task.findMany({
       where: { assignedDate: parseDateOnly(today) },
       include: taskInclude,
-      orderBy: [{ isImportant: "desc" }, { createdAt: "asc" }],
+      orderBy: { createdAt: "desc" },
     }),
     prisma.task.findMany({
       where: { assignedDate: parseDateOnly(yesterday) },
       include: taskInclude,
-      orderBy: [{ isImportant: "desc" }, { createdAt: "asc" }],
+      orderBy: { createdAt: "desc" },
     }),
     prisma.task.findMany({
       where: { isImportant: true },

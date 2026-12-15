@@ -8,7 +8,7 @@ import type { Task } from "@/lib/types";
 import { StickerChart } from "@/components/rewards/Rewards";
 import { Buddy } from "@/components/ui/Characters";
 import { ErrorBanner, Spinner } from "@/components/ui";
-import { byProgress } from "@/components/dashboard/Dashboards";
+import { byNewest } from "@/components/dashboard/Dashboards";
 import { TaskCard } from "./TaskCard";
 
 type Show = "all" | "pending" | "completed";
@@ -64,7 +64,7 @@ export function ChildWeek() {
   const pendingCount = inDay.filter((task) => !task.completion.isCompleted).length;
   const doneCount = inDay.length - pendingCount;
   const visible = (list: Task[]) =>
-    byProgress(list.filter((task) => (show === "all" ? true : show === "pending" ? !task.completion.isCompleted : task.completion.isCompleted)));
+    byNewest(list.filter((task) => (show === "all" ? true : show === "pending" ? !task.completion.isCompleted : task.completion.isCompleted)));
   const shownDays = day === ALL_WEEK ? [...days].reverse() : [day];
   const anything = shownDays.some((date) => visible(byDay[date] ?? []).length > 0);
 
