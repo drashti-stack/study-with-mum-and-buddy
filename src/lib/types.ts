@@ -42,7 +42,10 @@ export type Task = {
   description: string;
   type: TaskType;
   subject: Subject;
+  /** The day the task shows up on (moved tasks show up on their new day). */
   assignedDate: string;
+  /** The task's own date when Mum moved it to another day; null if never moved. */
+  originalDate: string | null;
   isImportant: boolean;
   /** Optional time limit Mum set for this task, in minutes. */
   timerMinutes: number | null;

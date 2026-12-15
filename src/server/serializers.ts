@@ -61,6 +61,7 @@ export function serializeTask(task: TaskRecord, childId: string | null): Task {
     type: task.type,
     subject: { id: task.subject.id, name: task.subject.name },
     assignedDate: formatDateOnly(task.assignedDate),
+    originalDate: task.originalDate ? formatDateOnly(task.originalDate) : null,
     isImportant: task.isImportant,
     timerMinutes: task.timerMinutes,
     createdAt: task.createdAt.toISOString(),

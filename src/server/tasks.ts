@@ -238,6 +238,8 @@ export async function updateTask(
       type: input.type,
       subjectId: input.subjectId,
       assignedDate: parseDateOnly(input.assignedDate),
+      // Choosing a new date in the edit form makes that the task's own date.
+      ...(formatDateOnly(existing.assignedDate) === input.assignedDate ? {} : { originalDate: null }),
       isImportant: input.isImportant,
       timerMinutes: input.timerMinutes,
     },
@@ -546,8 +548,19 @@ export async function copyTask(taskId: string, dates: string[]) {
 export async function bulkTasks(ids: string[], action: "move" | "delete", date?: string) {
   if (action === "move") {
     if (!date) throw new ApiError(400, "Choose a date");
-    const result = await prisma.task.updateMany({ where: { id: { in: ids } }, data: { assignedDate: parseDateOnly(date) } });
-    return result.count;
+    // The task shows up on the new day but keeps its own date ("12-12-2026 · moved to today").
+    const target = parseDateOnly(date);
+    const tasks = await prisma.task.findMany({ where: { id: { in: ids } }, select: { id: true, assignedDate: true, originalDate: true } });
+    await prisma.$transaction(
+      tasks.map((task) => {
+        const own = task.originalDate ?? task.assignedDate;
+        return prisma.task.update({
+          where: { id: task.id },
+          data: { assignedDate: target, originalDate: formatDateOnly(own) === date ? null : own },
+        });
+      }),
+    );
+    return tasks.length;
   }
   let count = 0;
   for (const id of ids) {

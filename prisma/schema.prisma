@@ -74,6 +74,8 @@ model Task {
   type         TaskType
   subjectId    String   @map("subject_id")
   assignedDate DateTime @map("assigned_date") @db.Date
+  /// The task's own date, kept when Mum moves it to another day (e.g. an unfinished task to today).
+  originalDate DateTime? @map("original_date") @db.Date
   isImportant  Boolean  @default(false) @map("is_important")
   timerMinutes Int?     @map("timer_minutes")
   createdById  String   @map("created_by")
