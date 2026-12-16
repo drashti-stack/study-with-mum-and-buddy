@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, Clock3, Download, Paperclip, Pause, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2 } from "lucide-react";
+import { Camera, CheckCircle2, Clock3, Download, Paperclip, Pause, Play, RotateCcw, Send, Star, ThumbsUp, Timer, Undo2, X } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client";
 import { formatDateTime, todayISO } from "@/lib/dates";
 import { compressPhoto } from "@/lib/image";
@@ -41,6 +41,7 @@ export function TaskCard({
   onChange?: (task: Task) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [acting, setActing] = useState<string | null>(null);
   const [savingFiles, setSavingFiles] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<{ file: File; url: string } | null>(null);
@@ -57,7 +58,8 @@ export function TaskCard({
   const doneToday = task.completion.completedAt != null && todayISO(new Date(task.completion.completedAt)) === todayISO();
   const canUndo = canReopen || doneToday;
   const filesHere = !(child && compact);
-  const took = timeTaken(task.completion.startedAt, task.completion.completedAt);
+  const took = timeTaken(task.completion.startedAt, task.completion.completedAt, task.completion.pausedSeconds);
+  const paused = status === "doing" && task.completion.pausedAt != null;
 
   useEffect(() => {
     return () => {
@@ -65,8 +67,9 @@ export function TaskCard({
     };
   }, [photo]);
 
-  async function send(action: "start" | "stop" | "complete" | "reopen") {
+  async function send(action: "start" | "stop" | "pause" | "resume" | "complete" | "reopen") {
     setBusy(true);
+    setActing(action);
     setError("");
     try {
       let body: BodyInit;
@@ -185,6 +188,10 @@ export function TaskCard({
           <Badge className="bg-[#d5f5ea] text-[#1f7a68] dark:bg-[#1f4038] dark:text-[#7fd6b4]">
             <CheckCircle2 className="h-4 w-4" /> Completed
           </Badge>
+        ) : task.completion.pausedAt ? (
+          <Badge className="bg-[#fff1c2] text-[#8a6a12] dark:bg-[#3d3420] dark:text-[#f6d77a]">
+            <Pause className="h-4 w-4" /> Paused
+          </Badge>
         ) : task.completion.startedAt ? (
           <Badge className="bg-[#d7ebff] text-[#2f6fa8] dark:bg-[#1f3a5c] dark:text-[#9ec9f5]">
             <Play className="h-4 w-4" /> Started
@@ -244,11 +251,19 @@ export function TaskCard({
           <ThumbsUp className="h-5 w-5" /> {child ? "Mum says it looks good!" : "You said it looks good"}
         </p>
       ) : null}
-      {child && status === "doing" && task.completion.startedAt ? <TaskTimer startedAt={task.completion.startedAt} minutes={task.timerMinutes} /> : null}
+      {child && status === "doing" && task.completion.startedAt ? (
+        <TaskTimer
+          startedAt={task.completion.startedAt}
+          minutes={task.timerMinutes}
+          pausedAt={task.completion.pausedAt}
+          pausedSeconds={task.completion.pausedSeconds}
+        />
+      ) : null}
       {audience === "mother" && task.completion.startedAt ? (
         <p className="mt-4 text-sm font-semibold text-[#2f6fa8] dark:text-[#9ec9f5]">
           Started {formatDateTime(task.completion.startedAt)}
           {task.completion.childName ? ` by ${task.completion.childName}` : ""}
+          {!task.completion.isCompleted && task.completion.pausedAt ? ` · paused since ${formatDateTime(task.completion.pausedAt)}` : ""}
         </p>
       ) : null}
       {audience === "mother" && task.completion.completedAt ? (
@@ -344,6 +359,27 @@ export function TaskCard({
                 </button>
               </div>
             </div>
+          ) : paused ? (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void send("resume")}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#2f6fa8] px-4 py-4 text-xl font-extrabold text-white shadow-sm transition hover:bg-[#245a8a] disabled:opacity-60"
+              >
+                <Play className="h-6 w-6" />
+                {busy ? <BusyLabel label="Going again" /> : "Carry on"}
+              </button>
+              <button
+                type="button"
+                disabled={busy || preparing}
+                onClick={() => camera.current?.click()}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-lg font-extrabold text-[#3c4454] shadow-sm disabled:opacity-60 dark:bg-[#2c3850] dark:text-[#f4efe6]"
+              >
+                <Camera className="h-5 w-5" />
+                {preparing ? <BusyLabel label="Getting photo" /> : "Done? Take a photo"}
+              </button>
+            </div>
           ) : status === "doing" ? (
             <div className="space-y-2">
               <button
@@ -355,15 +391,26 @@ export function TaskCard({
                 <Camera className="h-6 w-6" />
                 {preparing ? <BusyLabel label="Getting photo" /> : "Done? Take a photo"}
               </button>
-              <button
-                type="button"
-                disabled={busy || preparing}
-                onClick={() => void send("stop")}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 text-lg font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60 dark:bg-[#3d3420] dark:text-[#f6d77a]"
-              >
-                <Pause className="h-5 w-5" />
-                {busy ? <BusyLabel label="Stopping" /> : "Oops, start later"}
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busy || preparing}
+                  onClick={() => void send("pause")}
+                  className="flex items-center justify-center gap-2 rounded-full bg-[#fff1c2] px-4 py-3 text-lg font-extrabold text-[#8a6a12] shadow-sm disabled:opacity-60 dark:bg-[#3d3420] dark:text-[#f6d77a]"
+                >
+                  <Pause className="h-5 w-5" />
+                  {busy && acting === "pause" ? <BusyLabel label="Pausing" /> : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || preparing}
+                  onClick={() => void send("stop")}
+                  className="flex items-center justify-center gap-2 rounded-full bg-[#f3efe8] px-4 py-3 text-lg font-extrabold text-[#3c4454] shadow-sm disabled:opacity-60 dark:bg-[#2c3850] dark:text-[#f4efe6]"
+                >
+                  <X className="h-5 w-5" />
+                  {busy && acting === "stop" ? <BusyLabel label="Stopping" /> : "Start later"}
+                </button>
+              </div>
             </div>
           ) : canUndo ? (
             <div className="flex flex-wrap items-center justify-between gap-3">

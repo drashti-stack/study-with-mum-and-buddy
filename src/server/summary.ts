@@ -22,7 +22,7 @@ export async function weeklySummary(start: string): Promise<WeeklySummary> {
   const minutesOf = (task: (typeof tasks)[number]) => {
     const done = task.completions[0];
     if (!done?.isCompleted || !done.startedAt || !done.completedAt) return null;
-    const minutes = Math.round((done.completedAt.getTime() - done.startedAt.getTime()) / 60000);
+    const minutes = Math.round((done.completedAt.getTime() - done.startedAt.getTime() - done.pausedSeconds * 1000) / 60000);
     return minutes >= 0 ? minutes : null;
   };
   const isDone = (task: (typeof tasks)[number]) => task.completions[0]?.isCompleted ?? false;

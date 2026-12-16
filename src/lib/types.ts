@@ -27,6 +27,10 @@ export type Attachment = {
 export type Completion = {
   isCompleted: boolean;
   startedAt: string | null;
+  /** When the current pause began; null while the timer runs. */
+  pausedAt: string | null;
+  /** Seconds of earlier pauses, left out of the time spent. */
+  pausedSeconds: number;
   completedAt: string | null;
   childId: string | null;
   childName: string | null;

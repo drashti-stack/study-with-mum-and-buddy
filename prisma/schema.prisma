@@ -154,18 +154,22 @@ model Attachment {
 }
 
 model TaskCompletion {
-  id           String    @id @default(cuid())
-  taskId       String    @map("task_id")
-  childId      String    @map("child_id")
-  isCompleted  Boolean   @default(true) @map("is_completed")
-  startedAt    DateTime? @map("started_at")
-  completedAt  DateTime? @map("completed_at")
+  id            String    @id @default(cuid())
+  taskId        String    @map("task_id")
+  childId       String    @map("child_id")
+  isCompleted   Boolean   @default(true) @map("is_completed")
+  startedAt     DateTime? @map("started_at")
+  // Pause: when the current pause began (null while the timer runs), and the seconds of
+  // earlier pauses, which are left out of the time spent.
+  pausedAt      DateTime? @map("paused_at")
+  pausedSeconds Int       @default(0) @map("paused_seconds")
+  completedAt   DateTime? @map("completed_at")
   // Mum's check of the photo: APPROVED, or REDO with a note (the task goes back to "doing").
-  reviewStatus String?   @map("review_status")
-  reviewNote   String    @default("") @map("review_note")
-  reviewedAt   DateTime? @map("reviewed_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  reviewStatus  String?   @map("review_status")
+  reviewNote    String    @default("") @map("review_note")
+  reviewedAt    DateTime? @map("reviewed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   child User @relation(fields: [childId], references: [id], onDelete: Cascade)

@@ -32,9 +32,9 @@ function when(iso: string, task: Task) {
 
 /** Minutes Kahaan spent, from Start to Done ("23 min", "95 min", "less than 1 min"). Null until both are known. */
 function minutesSpent(task: Task) {
-  const { startedAt, completedAt } = task.completion;
+  const { startedAt, completedAt, pausedSeconds } = task.completion;
   if (!startedAt || !completedAt) return null;
-  const minutes = (new Date(completedAt).getTime() - new Date(startedAt).getTime()) / 60000;
+  const minutes = (new Date(completedAt).getTime() - new Date(startedAt).getTime() - pausedSeconds * 1000) / 60000;
   if (minutes < 0) return null;
   return { minutes, label: minutes < 1 ? "less than 1 min" : `${Math.round(minutes)} min` };
 }

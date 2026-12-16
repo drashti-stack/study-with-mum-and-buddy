@@ -34,6 +34,8 @@ export function pickCompletion(completions: TaskRecord["completions"], childId: 
     return {
       isCompleted: false,
       startedAt: null,
+      pausedAt: null,
+      pausedSeconds: 0,
       completedAt: null,
       childId: null,
       childName: null,
@@ -45,6 +47,8 @@ export function pickCompletion(completions: TaskRecord["completions"], childId: 
   return {
     isCompleted: match.isCompleted,
     startedAt: match.startedAt?.toISOString() ?? null,
+    pausedAt: match.pausedAt?.toISOString() ?? null,
+    pausedSeconds: match.pausedSeconds,
     completedAt: match.isCompleted ? match.completedAt?.toISOString() ?? null : null,
     childId: match.childId,
     childName: match.child.name,

@@ -354,10 +354,14 @@ async function removeProofPhotos(taskId: string) {
   await Promise.all(photos.map((photo) => removeStoredIfUnused(photo.filePath)));
 }
 
+function secondsSince(from: Date, to = new Date()) {
+  return Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000));
+}
+
 export async function setCompletion(
   taskId: string,
   childId: string,
-  action: "start" | "stop" | "complete" | "reopen",
+  action: "start" | "stop" | "pause" | "resume" | "complete" | "reopen",
   photo: File | null = null,
 ) {
   const task = await prisma.task.findUnique({ where: { id: taskId } });
@@ -375,7 +379,7 @@ export async function setCompletion(
     if (existing) {
       await prisma.taskCompletion.update({
         where: { id: existing.id },
-        data: { startedAt, isCompleted: false, completedAt: null },
+        data: { startedAt, pausedAt: null, pausedSeconds: 0, isCompleted: false, completedAt: null },
       });
     } else {
       await prisma.taskCompletion.create({
@@ -393,7 +397,26 @@ export async function setCompletion(
     });
     if (existing?.isCompleted) throw new ApiError(409, "This task is already completed");
     if (existing?.startedAt) {
-      await prisma.taskCompletion.update({ where: { id: existing.id }, data: { startedAt: null } });
+      await prisma.taskCompletion.update({ where: { id: existing.id }, data: { startedAt: null, pausedAt: null, pausedSeconds: 0 } });
+    }
+    return getTask(taskId);
+  }
+
+  if (action === "pause" || action === "resume") {
+    // A break: the timer stops, and the paused time is not counted as time spent.
+    const existing = await prisma.taskCompletion.findUnique({
+      where: { taskId_childId: { taskId, childId } },
+    });
+    if (existing?.isCompleted) throw new ApiError(409, "This task is already completed");
+    if (!existing?.startedAt) throw new ApiError(400, "Start the task first");
+    if (action === "pause" && !existing.pausedAt) {
+      await prisma.taskCompletion.update({ where: { id: existing.id }, data: { pausedAt: new Date() } });
+    }
+    if (action === "resume" && existing.pausedAt) {
+      await prisma.taskCompletion.update({
+        where: { id: existing.id },
+        data: { pausedAt: null, pausedSeconds: existing.pausedSeconds + secondsSince(existing.pausedAt) },
+      });
     }
     return getTask(taskId);
   }
@@ -441,7 +464,15 @@ export async function setCompletion(
         // A fresh "Done" waits for Mum to look at the new photo.
         await tx.taskCompletion.update({
           where: { id: existing.id },
-          data: { isCompleted: true, completedAt, reviewStatus: null, reviewedAt: null },
+          // Done during a pause: the pause ends now and is not counted.
+          data: {
+            isCompleted: true,
+            completedAt,
+            reviewStatus: null,
+            reviewedAt: null,
+            pausedAt: null,
+            pausedSeconds: existing.pausedSeconds + (existing.pausedAt ? secondsSince(existing.pausedAt, completedAt) : 0),
+          },
         });
       } else {
         await tx.taskCompletion.create({

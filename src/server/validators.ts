@@ -100,7 +100,7 @@ export const pushSubscribeSchema = z.object({
 });
 
 export const completeSchema = z.object({
-  action: z.enum(["start", "stop", "complete", "reopen"]),
+  action: z.enum(["start", "stop", "pause", "resume", "complete", "reopen"]),
 });
 
 export const readNotificationSchema = z.object({
